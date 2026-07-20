@@ -1,0 +1,286 @@
+<mxfile host="65bd71144e">
+    <diagram id="roles-driver" name="1 - Roles and Driver Model">
+        <mxGraphModel dx="686" dy="499" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2100" pageHeight="1250" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title1" value="YasGo UML - Roles and Complete Driver Model" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=24;fontStyle=1;fontColor=#333333;" parent="1" vertex="1">
+                    <mxGeometry x="280" y="25" width="1200" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="account" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;&amp;laquo;abstract&amp;raquo; Account&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- fullName: String&lt;br&gt;- email: String&lt;br&gt;- phone: String&lt;br&gt;- passwordHash: String&lt;br&gt;- passwordChangedAt: Date&lt;br&gt;- passwordResetTokenHash: String [0..1]&lt;br&gt;- passwordResetExpiresAt: Date [0..1]&lt;br&gt;- authVersion: Number&lt;br&gt;- avatarFileId: ObjectId [0..1]&lt;br&gt;- role: Role&lt;br&gt;- status: AccountStatus&lt;br&gt;- averageRating: Number&lt;br&gt;- completedDeliveries: Number&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ updateProfile()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="745" y="75" width="310" height="400" as="geometry"/>
+                </mxCell>
+                <mxCell id="customer" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Customer&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;Inherits identity, contact,&lt;br&gt;rating and completed count&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ createDeliveryRequest()&lt;br&gt;+ respondToOffer()&lt;br&gt;+ trackDelivery()&lt;br&gt;+ rateDriver()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="495" width="270" height="215" as="geometry"/>
+                </mxCell>
+                <mxCell id="driver" value="&lt;div style=&quot;background:#dbeeff;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Driver&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- approvalStatus: ApplicationStatus&lt;br&gt;- isAvailable: Boolean&lt;br&gt;&lt;i&gt;Identity, rating and completed count inherited from Account&lt;/i&gt;&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ publishTrip()&lt;br&gt;+ viewMatchingRequests()&lt;br&gt;+ sendOffer()&lt;br&gt;+ acceptCounteroffer()&lt;br&gt;+ declineCounteroffer()&lt;br&gt;+ startDelivery()&lt;br&gt;+ updateLocation()&lt;br&gt;+ markArrived()&lt;br&gt;+ completeDelivery()&lt;br&gt;+ rateCustomer()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4B89B8;strokeWidth=2;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="730" y="485" width="340" height="340" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Admin&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;Inherits Account&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ reviewApplication()&lt;br&gt;+ approveDriver()&lt;br&gt;+ rejectDriver()&lt;br&gt;+ manageAccounts()&lt;br&gt;+ viewAuditLog()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="1220" y="495" width="270" height="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="application" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;DriverApplication&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- licenceNumber: String&lt;br&gt;- licenceIssuedAt: Date&lt;br&gt;- driverLicenseFileId: ObjectId&lt;br&gt;- casierJudiciaireNumber: String&lt;br&gt;- criminalRecordFileId: ObjectId&lt;br&gt;- status: ApplicationStatus&lt;br&gt;- reviewedAt: Date&lt;br&gt;- decisionNote: String&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ submit()&lt;br&gt;+ approve()&lt;br&gt;+ reject()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="850" width="310" height="325" as="geometry"/>
+                </mxCell>
+                <mxCell id="vehicle" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Vehicle&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- make: String&lt;br&gt;- model: String&lt;br&gt;- year: Number&lt;br&gt;- registrationNumber: String&lt;br&gt;- capacityKg: Number&lt;br&gt;- capacityVolumeM3: Number&lt;br&gt;- carteGriseNumber: String&lt;br&gt;- registrationFileId: ObjectId&lt;br&gt;- isActive: Boolean&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="505" y="880" width="300" height="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="trip" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;DriverTrip&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- departure: Location&lt;br&gt;- arrival: Location [0..1]&lt;br&gt;- departureAt: Date&lt;br&gt;- shift: day | night&lt;br&gt;- status: TripStatus&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ publish()&lt;br&gt;+ close()&lt;br&gt;+ cancel()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="950" y="890" width="290" height="260" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;AuditLog&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- action: String&lt;br&gt;- targetModel: String&lt;br&gt;- targetId: ObjectId&lt;br&gt;- changes: Object&lt;br&gt;- createdAt: Date&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="1390" y="890" width="280" height="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="driverNote" value="A complete driver is represented by: Account + Driver + DriverApplication + Vehicle + DriverTrip. Offers, deliveries, tracking and reviews are shown on page 2." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF4FA;strokeColor=#DB5D96;fontColor=#000000;fontSize=14;spacing=10;" parent="1" vertex="1">
+                    <mxGeometry x="1570" y="680" width="450" height="85" as="geometry"/>
+                </mxCell>
+                <mxCell id="authService" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;&amp;laquo;service&amp;raquo; AuthService&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;+ register()&lt;br&gt;+ login()&lt;br&gt;+ refreshAccessToken()&lt;br&gt;+ rotateRefreshSession()&lt;br&gt;+ logout()&lt;br&gt;+ changePassword()&lt;br&gt;+ requestPasswordReset()&lt;br&gt;+ resetPassword()&lt;br&gt;+ invalidateSessions()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#777777;dashed=1;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="1530" y="75" width="330" height="270" as="geometry"/>
+                </mxCell>
+                <mxCell id="fileAsset" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;FileAsset&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- ownerId: ObjectId&lt;br&gt;- storageKey: String&lt;br&gt;- originalName: String&lt;br&gt;- mimeType: String&lt;br&gt;- sizeBytes: Number&lt;br&gt;- purpose: FilePurpose&lt;br&gt;- visibility: FileVisibility&lt;br&gt;- createdAt: Date&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="1570" y="370" width="330" height="280" as="geometry"/>
+                </mxCell>
+                <mxCell id="fileStorageService" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;&amp;laquo;service&amp;raquo; FileStorageService&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;+ upload(file, purpose, owner)&lt;br&gt;+ validateTypeAndSize()&lt;br&gt;+ authorizeRead(file, account)&lt;br&gt;+ read(fileId)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#777777;dashed=1;fontColor=#000000;spacing=0;verticalAlign=top;" parent="1" vertex="1">
+                    <mxGeometry x="1740" y="890" width="320" height="175" as="geometry"/>
+                </mxCell>
+                <mxCell id="inheritCustomer" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=0;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="customer" target="account" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inheritDriver" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=0;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="driver" target="account" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inheritAdmin" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=block;endFill=0;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="admin" target="account" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="driverApplication" value="1 submits 0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="driver" target="application" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="900" y="840"/>
+                            <mxPoint x="235" y="840"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="adminApplication" value="1 reviews 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="admin" target="application" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1355" y="825"/>
+                            <mxPoint x="235" y="825"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="driverVehicle" value="1 owns 1..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=diamond;startFill=0;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="driver" target="vehicle" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="driverTrip" value="1 publishes 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="driver" target="trip" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="tripVehicle" value="uses 1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="trip" target="vehicle" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1095" y="1175"/>
+                            <mxPoint x="655" y="1175"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="applicationVehicle" value="references 1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="application" target="vehicle" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="adminAudit" value="1 creates 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="admin" target="audit" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="authAccount" value="manages credentials" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="1" source="authService" target="account" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="accountFiles" value="1 owns 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="1" source="account" target="fileAsset" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="storageFiles" value="stores / reads" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="1" source="fileStorageService" target="fileAsset" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="delivery-marketplace" name="2 - Delivery Marketplace">
+        <mxGraphModel dx="686" dy="499" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2000" pageHeight="1400" math="0" shadow="0">
+            <root>
+                <mxCell id="p0"/>
+                <mxCell id="p1" parent="p0"/>
+                <mxCell id="title2" value="YasGo UML - Request, Negotiation, Delivery and Reviews" style="text;html=1;strokeColor=none;fillColor=none;align=center;fontSize=24;fontStyle=1;fontColor=#333333;" parent="p1" vertex="1">
+                    <mxGeometry x="300" y="25" width="1350" height="40" as="geometry"/>
+                </mxCell>
+                <mxCell id="customer2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Customer&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- averageRating: Number&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ createRequest()&lt;br&gt;+ acceptOffer()&lt;br&gt;+ declineOffer()&lt;br&gt;+ counterOffer()&lt;br&gt;+ rateDriver()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="60" y="470" width="260" height="240" as="geometry"/>
+                </mxCell>
+                <mxCell id="request2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;DeliveryRequest&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- pickup: Location&lt;br&gt;- destination: Location&lt;br&gt;- productDescription: String&lt;br&gt;- category: String&lt;br&gt;- weightKg: Number&lt;br&gt;- dimensions: Dimensions&lt;br&gt;- imageFileId: ObjectId [0..1]&lt;br&gt;- preferredDate: Date&lt;br&gt;- status: RequestStatus&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ publish()&lt;br&gt;+ startNegotiation()&lt;br&gt;+ cancelAndCloseOffers()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="390" y="410" width="320" height="360" as="geometry"/>
+                </mxCell>
+                <mxCell id="driver2" value="&lt;div style=&quot;background:#dbeeff;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Driver&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- approvalStatus: Status&lt;br&gt;- averageRating: Number&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ publishTrip()&lt;br&gt;+ sendOffer()&lt;br&gt;+ counterOffer()&lt;br&gt;+ updateLocation()&lt;br&gt;+ markArrived()&lt;br&gt;+ rateCustomer()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4B89B8;strokeWidth=2;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="60" y="100" width="280" height="250" as="geometry"/>
+                </mxCell>
+                <mxCell id="vehicle2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Vehicle&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- make: String&lt;br&gt;- model: String&lt;br&gt;- year: Number&lt;br&gt;- capacityKg: Number&lt;br&gt;- capacityVolumeM3: Number&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="390" y="110" width="270" height="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="trip2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;DriverTrip&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- departure: Location&lt;br&gt;- arrival: Location [0..1]&lt;br&gt;- departureAt: Date&lt;br&gt;- shift: day | night&lt;br&gt;- status: TripStatus&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ publish()&lt;br&gt;+ close()&lt;br&gt;+ cancel()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="750" y="90" width="290" height="250" as="geometry"/>
+                </mxCell>
+                <mxCell id="wilaya2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Wilaya&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- code: String&lt;br&gt;- nameAr: String&lt;br&gt;- nameFr: String&lt;br&gt;- center: GeoJSON Point&lt;br&gt;- isActive: Boolean&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="1210" y="100" width="270" height="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="offer2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Offer&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- amountDA: Number&lt;br&gt;- driverTakeDA: Number&lt;br&gt;- yasgoTakeDA: Number&lt;br&gt;- createdBy: Account&lt;br&gt;- respondsTo: Offer [0..1]&lt;br&gt;- status: OfferStatus&lt;br&gt;- expiresAt: Date&lt;br&gt;- closedAt: Date [0..1]&lt;br&gt;- closedReason: String [0..1]&lt;br&gt;- createdAt: Date&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ accept()&lt;br&gt;+ decline(reason)&lt;br&gt;+ supersede()&lt;br&gt;+ expire()&lt;br&gt;+ createCounteroffer()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="790" y="410" width="300" height="395" as="geometry"/>
+                </mxCell>
+                <mxCell id="delivery2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Delivery&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- status: DeliveryStatus&lt;br&gt;- arrivalRadiusMeters: Number&lt;br&gt;- pickedUpAt: Date&lt;br&gt;- arrivedAt: Date&lt;br&gt;- deliveredAt: Date&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ markPickedUp()&lt;br&gt;+ markInTransit()&lt;br&gt;+ canMarkArrived(location)&lt;br&gt;+ markArrived()&lt;br&gt;+ complete()&lt;br&gt;+ cancel()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="1210" y="430" width="300" height="330" as="geometry"/>
+                </mxCell>
+                <mxCell id="location2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;LocationUpdate&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- location: GeoJSON Point&lt;br&gt;- accuracyMeters: Number&lt;br&gt;- recordedAt: Date&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="1610" y="430" width="260" height="175" as="geometry"/>
+                </mxCell>
+                <mxCell id="review2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;Review&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;- id: ObjectId&lt;br&gt;- reviewer: Account&lt;br&gt;- reviewedAccount: Account&lt;br&gt;- rating: Number [1..5]&lt;br&gt;- comment: String&lt;br&gt;- createdAt: Date&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666;padding:8px;text-align:left;&quot;&gt;+ publish()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#666666;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="1210" y="850" width="290" height="225" as="geometry"/>
+                </mxCell>
+                <mxCell id="pricing2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;&amp;laquo;service&amp;raquo; PricingService&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;+ calculateRange(request, trip, vehicle)&lt;br&gt;+ splitAmount(amount): 80% / 20%&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#777777;dashed=1;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="390" y="920" width="320" height="130" as="geometry"/>
+                </mxCell>
+                <mxCell id="matching2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;&amp;laquo;service&amp;raquo; MatchingService&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;+ findRequests(trip)&lt;br&gt;+ sortNearestToFurthest()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#777777;dashed=1;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="790" y="920" width="300" height="130" as="geometry"/>
+                </mxCell>
+                <mxCell id="geofence2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;&amp;laquo;service&amp;raquo; GeofenceService&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;+ distanceToDestination()&lt;br&gt;+ canMarkArrived(delivery, latestLocation)&lt;br&gt;+ validateFreshnessAndAccuracy()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#777777;dashed=1;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="1580" y="850" width="320" height="155" as="geometry"/>
+                </mxCell>
+                <mxCell id="realtime2" value="&lt;div style=&quot;background:#e6e6e6;border-bottom:1px solid #666;padding:6px;text-align:center;font-weight:bold;&quot;&gt;&amp;laquo;gateway&amp;raquo; RealtimeGateway&lt;/div&gt;&lt;div style=&quot;padding:8px;text-align:left;&quot;&gt;+ authenticateSocket()&lt;br&gt;+ subscribeToRequest()&lt;br&gt;+ subscribeToDelivery()&lt;br&gt;+ authorizeSubscription()&lt;br&gt;+ publishEvent()&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#777777;dashed=1;fontColor=#000000;spacing=0;verticalAlign=top;" parent="p1" vertex="1">
+                    <mxGeometry x="1580" y="1090" width="320" height="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="customerRequest" value="1 creates 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=diamond;startFill=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="customer2" target="request2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="driverTrip2" value="1 publishes 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="driver2" target="trip2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="545" y="260"/>
+                            <mxPoint x="545" y="225"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="vehicleTrip2" value="1 used by 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="vehicle2" target="trip2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="705" y="180"/>
+                            <mxPoint x="705" y="215"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="requestOffer2" value="1 contains 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=diamond;startFill=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="request2" target="offer2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="tripOffer2" value="1 receives 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="trip2" target="offer2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="895" y="410"/>
+                            <mxPoint x="940" y="410"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="offerSelf2" value="respondsTo 0..1" style="edgeStyle=orthogonalEdgeStyle;loopStyle=orthogonalLoopStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="offer2" target="offer2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="offerDelivery2" value="accepted offer creates 0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="offer2" target="delivery2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="requestDelivery2" value="1 becomes 0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="request2" target="delivery2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="550" y="805"/>
+                            <mxPoint x="1350" y="805"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="deliveryLocation2" value="1 contains 0..*" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=diamond;startFill=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="delivery2" target="location2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="deliveryReview2" value="1 contains 0..2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;startArrow=diamond;startFill=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="delivery2" target="review2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="driverReview2" value="reviewer / reviewed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="driver2" target="review2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="200" y="1130"/>
+                            <mxPoint x="1355" y="1130"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="customerReview2" value="reviewer / reviewed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="customer2" target="review2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="190" y="1110"/>
+                            <mxPoint x="1355" y="1110"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="wilayaRequest2" value="pickup / destination" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="wilaya2" target="request2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1345" y="370"/>
+                            <mxPoint x="550" y="370"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="wilayaTrip2" value="departure / arrival" style="edgeStyle=orthogonalEdgeStyle;rounded=1;endArrow=open;strokeColor=#555555;strokeWidth=2;fontColor=#000000;html=1;" parent="p1" source="wilaya2" target="trip2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="priceRequest2" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="pricing2" target="request2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="priceVehicle2" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="pricing2" target="vehicle2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="priceTrip2" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="pricing2" target="trip2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="priceOffer2" value="provides range" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="pricing2" target="offer2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="940" y="1000"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="matchRequest2" value="sorts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="matching2" target="request2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="550" y="1010"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="matchTrip2" value="reads" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="1015.0303030303032" y="920" as="sourcePoint"/>
+                        <mxPoint x="920" y="339.9999999999999" as="targetPoint"/>
+                        <Array as="points">
+                            <mxPoint x="1015" y="620"/>
+                            <mxPoint x="920" y="620"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="geofenceDelivery2" value="validates arrival" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="geofence2" target="delivery2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="geofenceLocation2" value="reads latest GPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="geofence2" target="location2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="geofenceRequest2" value="reads destination pin" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="geofence2" target="request2" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1740" y="810"/>
+                            <mxPoint x="550" y="810"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="realtimeOffer2" value="publishes offer events" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="realtime2" target="offer2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="realtimeDelivery2" value="publishes tracking events" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;endArrow=open;strokeColor=#777777;fontColor=#000000;html=1;" parent="p1" source="realtime2" target="delivery2" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

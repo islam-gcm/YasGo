@@ -1,0 +1,357 @@
+<mxfile host="65bd71144e" compressed="false">
+    <diagram id="overview" name="1 - System Overview">
+        <mxGraphModel dx="686" dy="499" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title1" value="YasGo&amp;nbsp;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontColor=#6817DC;" parent="1" vertex="1">
+                    <mxGeometry x="40" y="50" width="760" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="user" value="&lt;b&gt;USER&lt;/b&gt;&lt;br&gt;Creates requests&lt;br&gt;Negotiates and tracks" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="45" y="145" width="180" height="105" as="geometry"/>
+                </mxCell>
+                <mxCell id="driver" value="&lt;b&gt;DRIVER&lt;/b&gt;&lt;br&gt;Publishes departure&lt;br&gt;Offers and delivers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="45" y="315" width="180" height="105" as="geometry"/>
+                </mxCell>
+                <mxCell id="admin" value="&lt;b&gt;ADMIN&lt;/b&gt;&lt;br&gt;Approves drivers&lt;br&gt;Manages platform" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;strokeWidth=2;fontColor=#333333;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="45" y="485" width="180" height="105" as="geometry"/>
+                </mxCell>
+                <mxCell id="web" value="&lt;b&gt;MOBILE-FIRST WEB APP&lt;/b&gt;&lt;br&gt;&lt;br&gt;User interface&lt;br&gt;Driver interface&lt;br&gt;Admin dashboard&lt;br&gt;&lt;br&gt;Responsive maps and real-time updates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=15;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="225" width="245" height="265" as="geometry"/>
+                </mxCell>
+                <mxCell id="api" value="&lt;b&gt;BACKEND API&lt;/b&gt;&lt;br&gt;Authentication, password recovery, uploads, validation and role access" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FF2475;strokeColor=#CF1456;strokeWidth=2;fontColor=#FFFFFF;fontSize=15;" parent="1" vertex="1">
+                    <mxGeometry x="630" y="265" width="245" height="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="realtime" value="&lt;b&gt;SOCKET.IO CHANNEL&lt;/b&gt;&lt;br&gt;Access-token handshake + authorized request/delivery rooms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="630" y="400" width="245" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="maps" value="&lt;b&gt;MAP / DISTANCE SERVICE&lt;/b&gt;&lt;br&gt;Coordinates, kilometres and sorting" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=14;" parent="1" vertex="1">
+                    <mxGeometry x="630" y="130" width="245" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="modules" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#C8B4F3;strokeWidth=2;" parent="1" vertex="1">
+                    <mxGeometry x="965" y="105" width="360" height="490" as="geometry"/>
+                </mxCell>
+                <mxCell id="modulesTitle" value="CORE MODULES" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#6817DC;" parent="1" vertex="1">
+                    <mxGeometry x="1005" y="120" width="280" height="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="m1" value="Authentication, Password Reset &amp; Profiles" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="995" y="170" width="145" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="m2" value="Driver Approval &amp; Vehicles" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="1150" y="170" width="145" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="m3" value="Delivery Requests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="995" y="245" width="145" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="m4" value="Trips &amp; Matching" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="1150" y="245" width="145" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="m5" value="Price Range &amp; 80/20 Split" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="995" y="320" width="145" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="m6" value="Offers &amp; Counteroffers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="1150" y="320" width="145" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="m7" value="Tracking &amp; Arrival Geofence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="995" y="395" width="145" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="m8" value="Ratings &amp; Reviews" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="1150" y="395" width="145" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="m9" value="Admin Audit Log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;fontColor=#333333;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="995" y="470" width="300" height="55" as="geometry"/>
+                </mxCell>
+                <mxCell id="formula" value="Price inputs: capacity + vehicle year + make + trip km + day/night" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEA;strokeColor=#D6B656;fontColor=#5C4A13;fontSize=12;" parent="1" vertex="1">
+                    <mxGeometry x="995" y="540" width="300" height="38" as="geometry"/>
+                </mxCell>
+                <mxCell id="db" value="&lt;b&gt;APPLICATION DATABASE&lt;/b&gt;&lt;br&gt;Accounts, rotating refresh sessions, file metadata, requests, expiring offers, deliveries and audit" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="645" y="570" width="215" height="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="files" value="&lt;b&gt;FILE STORAGE&lt;/b&gt;&lt;br&gt;Public images + private driver documents; MongoDB keeps FileAsset metadata" style="shape=folder;tabWidth=45;tabHeight=18;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="970" y="650" width="210" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="wilayas" value="&lt;b&gt;ALGERIA LOCATION CATALOG&lt;/b&gt;&lt;br&gt;All wilayas + coordinates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;strokeWidth=2;fontColor=#333333;fontSize=13;" parent="1" vertex="1">
+                    <mxGeometry x="1210" y="650" width="210" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="1" source="user" target="web" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="1" source="driver" target="web" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#555555;strokeWidth=2;" parent="1" source="admin" target="web" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="1" source="web" target="api" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" value="live events" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#FF2475;strokeWidth=2;fontColor=#CF1456;" parent="1" source="web" target="realtime" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="1" source="api" target="modules" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="1" source="api" target="db" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="1" source="api" target="maps" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#FF2475;strokeWidth=2;" parent="1" source="modules" target="files" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#555555;strokeWidth=2;" parent="1" source="wilayas" target="db" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="workflow" name="2 - Core Workflow">
+        <mxGraphModel dx="686" dy="499" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="900" math="0" shadow="0">
+            <root>
+                <mxCell id="w0"/>
+                <mxCell id="w1" parent="w0"/>
+                <mxCell id="wtitle" value="YasGo — End-to-End Workflow" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=26;fontStyle=1;fontColor=#6817DC;" parent="w1" vertex="1">
+                    <mxGeometry x="40" y="25" width="700" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="phase1" value="DRIVER ONBOARDING" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=14;fontStyle=1;fontColor=#6817DC;" parent="w1" vertex="1">
+                    <mxGeometry x="45" y="90" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="wa" value="Driver uploads licence, casier judiciaire and carte grise files, then submits personal and vehicle information" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="45" y="130" width="250" height="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="wb" value="Admin manually reviews application" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;strokeWidth=2;fontColor=#333333;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="345" y="130" width="210" height="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="wc" value="Approved?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="610" y="135" width="125" height="85" as="geometry"/>
+                </mxCell>
+                <mxCell id="wd" value="Driver becomes active" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="790" y="130" width="190" height="95" as="geometry"/>
+                </mxCell>
+                <mxCell id="wreject" value="Rejected / remains inactive" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=12;" parent="w1" vertex="1">
+                    <mxGeometry x="585" y="275" width="175" height="60" as="geometry"/>
+                </mxCell>
+                <mxCell id="phase2" value="REQUEST, MATCHING AND NEGOTIATION" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=14;fontStyle=1;fontColor=#6817DC;" parent="w1" vertex="1">
+                    <mxGeometry x="45" y="380" width="500" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="we" value="User creates delivery request" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="45" y="425" width="180" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="wf" value="Driver sets departure, optional arrival, date and shift" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="275" y="425" width="205" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="wg" value="System shows requests from nearest to furthest" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="530" y="425" width="210" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="wh" value="Price band is calculated; driver selects offer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="790" y="425" width="210" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="wi" value="User decision" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="1055" y="425" width="135" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="wj" value="Counteroffer&lt;br&gt;previous offer superseded" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEA;strokeColor=#D6B656;fontColor=#5C4A13;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="1045" y="570" width="155" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="wdecline" value="Declined" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#777777;fontColor=#333333;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="1240" y="570" width="135" height="65" as="geometry"/>
+                </mxCell>
+                <mxCell id="wofferLifecycle" value="Offer lifecycle: pending offers expire after 24 h; accepting supersedes competitors; cancelling a request closes its pending offers." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;fontColor=#2D1457;fontSize=12;" parent="w1" vertex="1">
+                    <mxGeometry x="790" y="645" width="600" height="35" as="geometry"/>
+                </mxCell>
+                <mxCell id="wk" value="Accepted delivery" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="1240" y="425" width="165" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="phase3" value="DELIVERY AND COMPLETION" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=14;fontStyle=1;fontColor=#6817DC;" parent="w1" vertex="1">
+                    <mxGeometry x="45" y="690" width="430" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="wl" value="Picked up" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="45" y="740" width="145" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="wm" value="In transit + live map" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="245" y="740" width="170" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="warrived" value="Arrived&lt;br&gt;inside 500 m geofence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="470" y="740" width="170" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="wn" value="Delivered" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="695" y="740" width="145" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="wo" value="User and driver rate each other" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEA;strokeColor=#D6B656;fontColor=#5C4A13;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="895" y="740" width="205" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="wp" value="Profiles update: completed rides, stars and reviews" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                    <mxGeometry x="1155" y="740" width="235" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="we1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="w1" source="wa" target="wb" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#555555;strokeWidth=2;" parent="w1" source="wb" target="wc" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we3" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="w1" source="wc" target="wd" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we4" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#FF2475;strokeWidth=2;fontColor=#CF1456;" parent="w1" source="wc" target="wreject" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="w1" source="we" target="wg" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="w1" source="wf" target="wg" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="w1" source="wg" target="wh" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we8" value="20% YasGo / 80% driver" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="w1" source="wh" target="wi" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we9" value="Accept" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="w1" source="wi" target="wk" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we10" value="Counter" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#D6B656;strokeWidth=2;fontColor=#8A6D1D;" parent="w1" source="wi" target="wj" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we11" value="back and forth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#D6B656;strokeWidth=2;fontColor=#8A6D1D;" parent="w1" source="wj" target="wh" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we12" value="Decline" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#777777;strokeWidth=2;fontColor=#555555;" parent="w1" edge="1">
+                    <mxGeometry x="0.5056" relative="1" as="geometry">
+                        <mxPoint x="1169.9999999999998" y="480" as="sourcePoint"/>
+                        <mxPoint x="1287.5000000000002" y="585" as="targetPoint"/>
+                        <mxPoint as="offset"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="we13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="w1" source="wl" target="wm" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we14" value="fresh GPS + within radius" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="w1" source="wm" target="warrived" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we15" value="cargo handed over" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="w1" source="warrived" target="wn" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="w1" source="wn" target="wo" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we17" value="start trip" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="w1" source="wk" target="wl" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="we18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;" parent="w1" source="wo" target="wp" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="data-model" name="3 - Core Data Model">
+        <mxGraphModel dx="989" dy="500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1200" math="0" shadow="0">
+            <root>
+                <mxCell id="d0"/>
+                <mxCell id="d1" parent="d0"/>
+                <mxCell id="dtitle" value="YasGo — Core Data Model" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=26;fontStyle=1;fontColor=#6817DC;" parent="d1" vertex="1">
+                    <mxGeometry x="40" y="25" width="700" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="account" value="&lt;b&gt;ACCOUNT&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;role: USER | DRIVER | ADMIN&lt;br&gt;name, phone, email&lt;br&gt;password_hash&lt;br&gt;password_changed_at&lt;br&gt;reset_token_hash + expiry&lt;br&gt;auth_version&lt;br&gt;avatar_file_id&lt;br&gt;average_rating" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="55" y="90" width="225" height="240" as="geometry"/>
+                </mxCell>
+                <mxCell id="driverProfile" value="&lt;b&gt;DRIVER PROFILE&lt;/b&gt;&lt;hr&gt;account_id&lt;br&gt;licence_number + issued_at&lt;br&gt;driver_licence_file_id&lt;br&gt;casier_number&lt;br&gt;criminal_record_file_id&lt;br&gt;approval_status&lt;br&gt;completed_deliveries" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="360" y="90" width="225" height="240" as="geometry"/>
+                </mxCell>
+                <mxCell id="vehicle" value="&lt;b&gt;VEHICLE&lt;/b&gt;&lt;hr&gt;id, driver_id&lt;br&gt;make, model, year&lt;br&gt;registration_number&lt;br&gt;capacity&lt;br&gt;carte_grise_number&lt;br&gt;registration_file_id" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="660" y="100" width="215" height="200" as="geometry"/>
+                </mxCell>
+                <mxCell id="audit" value="&lt;b&gt;AUDIT LOG&lt;/b&gt;&lt;hr&gt;id, admin_id&lt;br&gt;action&lt;br&gt;target_type, target_id&lt;br&gt;details&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F6F6F8;strokeColor=#555555;strokeWidth=2;fontColor=#333333;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="960" y="110" width="215" height="180" as="geometry"/>
+                </mxCell>
+                <mxCell id="wilaya" value="&lt;b&gt;WILAYA&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;code&lt;br&gt;name_ar&lt;br&gt;name_fr&lt;br&gt;latitude, longitude" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="1260" y="110" width="205" height="180" as="geometry"/>
+                </mxCell>
+                <mxCell id="request" value="&lt;b&gt;DELIVERY REQUEST&lt;/b&gt;&lt;hr&gt;id, user_id&lt;br&gt;departure_wilaya_id&lt;br&gt;arrival_wilaya_id&lt;br&gt;pickup / delivery location&lt;br&gt;product, category, weight, size&lt;br&gt;preferred_date, image_file_id&lt;br&gt;status" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="55" y="400" width="250" height="245" as="geometry"/>
+                </mxCell>
+                <mxCell id="trip" value="&lt;b&gt;DRIVER TRIP&lt;/b&gt;&lt;hr&gt;id, driver_id, vehicle_id&lt;br&gt;departure_wilaya_id&lt;br&gt;arrival_wilaya_id (optional)&lt;br&gt;departure_date&lt;br&gt;shift: DAY | NIGHT&lt;br&gt;status" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="390" y="410" width="240" height="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="offer" value="&lt;b&gt;OFFER&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;request_id, trip_id&lt;br&gt;created_by_role&lt;br&gt;amount_da + 80/20 split&lt;br&gt;status: pending / accepted /&lt;br&gt;declined / superseded / expired&lt;br&gt;expires_at&lt;br&gt;closed_at + reason" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="715" y="380" width="225" height="285" as="geometry"/>
+                </mxCell>
+                <mxCell id="delivery" value="&lt;b&gt;DELIVERY&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;request_id, driver_id&lt;br&gt;accepted_offer_id&lt;br&gt;status incl. ARRIVED&lt;br&gt;arrival_radius_m&lt;br&gt;started_at, arrived_at&lt;br&gt;completed_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="1025" y="400" width="215" height="245" as="geometry"/>
+                </mxCell>
+                <mxCell id="location" value="&lt;b&gt;LOCATION UPDATE&lt;/b&gt;&lt;hr&gt;id, delivery_id&lt;br&gt;latitude&lt;br&gt;longitude&lt;br&gt;accuracy_m&lt;br&gt;recorded_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="1325" y="410" width="205" height="195" as="geometry"/>
+                </mxCell>
+                <mxCell id="review" value="&lt;b&gt;REVIEW&lt;/b&gt;&lt;hr&gt;id, delivery_id&lt;br&gt;reviewer_id&lt;br&gt;reviewed_account_id&lt;br&gt;stars: 1–5&lt;br&gt;comment&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="1025" y="735" width="225" height="210" as="geometry"/>
+                </mxCell>
+                <mxCell id="statusNote" value="&lt;b&gt;DELIVERY STATUS&lt;/b&gt;&lt;br&gt;Pending → Negotiating → Accepted → Picked up → In transit → Arrived → Delivered&lt;br&gt;Arrived requires fresh, accurate GPS inside the circular destination radius." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="55" y="750" width="575" height="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="priceNote" value="&lt;b&gt;PRICE RANGE INPUTS&lt;/b&gt;&lt;br&gt;Vehicle capacity + vehicle year + make + trip kilometres + day/night shift" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="690" y="770" width="250" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="fileAsset" value="&lt;b&gt;FILE ASSET&lt;/b&gt;&lt;hr&gt;id, owner_id&lt;br&gt;storage_key&lt;br&gt;original_name&lt;br&gt;mime_type, size_bytes&lt;br&gt;purpose&lt;br&gt;visibility: PUBLIC | PRIVATE&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="1325" y="720" width="250" height="245" as="geometry"/>
+                </mxCell>
+                <mxCell id="refreshSession" value="&lt;b&gt;REFRESH SESSION&lt;/b&gt;&lt;hr&gt;id, user_id&lt;br&gt;family_id&lt;br&gt;current_token_hash&lt;br&gt;used_token_hashes&lt;br&gt;expires_at (TTL)&lt;br&gt;revoked_at + reason&lt;br&gt;user_agent + ip_address" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="d1" vertex="1">
+                    <mxGeometry x="690" y="900" width="250" height="245" as="geometry"/>
+                </mxCell>
+                <mxCell id="de1" value="1 : 0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="d1" source="account" target="driverProfile" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de2" value="1 : many" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="d1" source="driverProfile" target="vehicle" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de3" value="user creates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#FF2475;strokeWidth=2;fontColor=#CF1456;" parent="d1" source="account" target="request" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de4" value="driver publishes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="d1" source="driverProfile" target="trip" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de5" value="vehicle used" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="d1" source="vehicle" target="trip" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de6" value="has many" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#D6B656;strokeWidth=2;fontColor=#8A6D1D;" parent="d1" source="request" target="offer" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de7" value="offers for matched trip" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#D6B656;strokeWidth=2;fontColor=#8A6D1D;" parent="d1" source="trip" target="offer" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de8" value="accepted offer creates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6817DC;strokeWidth=2;fontColor=#6817DC;" parent="d1" source="offer" target="delivery" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de9" value="many updates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#FF2475;strokeWidth=2;fontColor=#CF1456;" parent="d1" source="delivery" target="location" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de10" value="two reviews" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#D6B656;strokeWidth=2;fontColor=#8A6D1D;" parent="d1" source="delivery" target="review" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de11" value="admin actions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#555555;strokeWidth=2;fontColor=#555555;" parent="d1" source="account" target="audit" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de12" value="origin / arrival" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#D6B656;strokeWidth=2;fontColor=#8A6D1D;" parent="d1" source="wilaya" target="request" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de13" value="departure / arrival" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#D6B656;strokeWidth=2;fontColor=#8A6D1D;" parent="d1" source="wilaya" target="trip" edge="1">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="de14" value="owns uploads" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#FF2475;strokeWidth=2;fontColor=#CF1456;" parent="d1" source="account" target="fileAsset" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1590" y="210"/>
+                            <mxPoint x="1590" y="840"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="de15" value="login/device sessions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;strokeColor=#D6B656;strokeWidth=2;fontColor=#8A6D1D;" parent="d1" source="account" target="refreshSession" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="320" y="1020"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

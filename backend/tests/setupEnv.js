@@ -1,0 +1,10 @@
+process.env.NODE_ENV = "test";
+process.env.ACCESS_TOKEN_SECRET = "test-secret-that-is-at-least-32-characters-long";
+process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/yasgo_test";
+process.env.CLIENT_ORIGIN = "http://localhost:5173";
+process.env.BCRYPT_ROUNDS = "4";
+process.env.LOGIN_RATE_LIMIT_MAX = "100";
+process.env.REGISTER_RATE_LIMIT_MAX = "100";
+process.env.PASSWORD_RESET_RATE_LIMIT_MAX = "100";
+process.env.REFRESH_RATE_LIMIT_MAX = "100";
+process.env.UPLOAD_DIR = ".test-uploads";

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1510 410" role="img" aria-labelledby="title description">
+  <title id="title">YasGo logo</title>
+  <desc id="description">The original YasGo logo concept with a combined Y and G route symbol, magenta delivery paths, and a purple rounded wordmark.</desc>
+
+  <defs>
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4310A8"/>
+      <stop offset="0.55" stop-color="#5A16C7"/>
+      <stop offset="1" stop-color="#6817DC"/>
+    </linearGradient>
+    <linearGradient id="route" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#BE18A8"/>
+      <stop offset="0.58" stop-color="#ED2B72"/>
+      <stop offset="1" stop-color="#FF514D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Original Y/G mobility symbol. -->
+  <g transform="translate(18 12)" fill="none" stroke="url(#purple)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M78 48 196 151 316 48"/>
+    <path d="M196 151c0 57-28 91-80 91H76"/>
+    <path d="M82 292c30 82 220 99 284 5"/>
+    <path d="M366 297h-104"/>
+  </g>
+
+  <!-- Two connected delivery routes and their origin/destination points. -->
+  <g fill="none" stroke="url(#route)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 242h91c46 0 48-58 100-58h142" stroke-width="24"/>
+    <path d="M106 300h56c59 0 62-86 123-86h86" stroke-width="20"/>
+  </g>
+  <path d="M357 151 403 184 357 217" fill="none" stroke="#FF514D" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="38" cy="242" r="22" fill="#FFFFFF" stroke="#C31AA3" stroke-width="18"/>
+  <circle cx="153" cy="344" r="24" fill="#FFFFFF" stroke="#FF514D" stroke-width="18"/>
+
+  <!-- Editable wordmark. -->
+  <text x="500" y="304"
+        fill="url(#purple)"
+        font-family="Arial Rounded MT Bold, Avenir Next Rounded, Nunito, Arial Black, Arial, sans-serif"
+        font-size="230"
+        font-weight="900"
+        letter-spacing="-15">YasGo</text>
+</svg>
