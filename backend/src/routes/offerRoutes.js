@@ -3,6 +3,7 @@ const {
   createCounteroffer,
   decideOffer,
   getOffer,
+  getOfferPriceRange,
   listMyOffers,
 } = require("../controllers/offerController");
 const { authenticate } = require("../middleware/authenticate");
@@ -12,6 +13,7 @@ const { counterofferSchema, offerDecisionSchema } = require("../validators/resou
 const offerRouter = Router();
 offerRouter.use(authenticate);
 offerRouter.get("/me", listMyOffers);
+offerRouter.get("/:offerId/price-range", getOfferPriceRange);
 offerRouter.get("/:offerId", getOffer);
 offerRouter.post("/:offerId/counteroffers", validate(counterofferSchema), createCounteroffer);
 offerRouter.patch("/:offerId", validate(offerDecisionSchema), decideOffer);

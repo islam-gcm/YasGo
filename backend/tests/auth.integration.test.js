@@ -15,7 +15,8 @@ const accountInput = {
   accountType: "driver",
 };
 
-const registerAccount = () => request(app).post("/api/v1/auth/register").send(accountInput);
+const registerAccount = () =>
+  request(app).post("/api/v1/auth/register").send(accountInput);
 
 const loginAccount = (password = accountInput.password) =>
   request(app).post("/api/v1/auth/login").send({
@@ -23,7 +24,8 @@ const loginAccount = (password = accountInput.password) =>
     password,
   });
 
-const getCookie = (response) => response.headers["set-cookie"]?.[0]?.split(";")[0];
+const getCookie = (response) =>
+  response.headers["set-cookie"]?.[0]?.split(";")[0];
 
 beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
@@ -48,6 +50,7 @@ describe("authentication API", () => {
       email: accountInput.email,
       role: "driver",
       driverApprovalStatus: "not_submitted",
+      isOnline: false,
     });
     expect(response.body.data.account.passwordHash).toBeUndefined();
     expect(response.body.data.accessToken).toBeUndefined();
@@ -62,7 +65,9 @@ describe("authentication API", () => {
     expect(getCookie(loginResponse)).toContain("yasgo_refresh=");
     expect(loginResponse.headers["set-cookie"][0]).toContain("HttpOnly");
     expect(loginResponse.headers["set-cookie"][0]).toContain("SameSite=Lax");
-    expect(loginResponse.headers["set-cookie"][0]).toContain("Path=/api/v1/auth");
+    expect(loginResponse.headers["set-cookie"][0]).toContain(
+      "Path=/api/v1/auth",
+    );
 
     const meResponse = await request(app)
       .get("/api/v1/auth/me")
@@ -98,7 +103,9 @@ describe("authentication API", () => {
       .set("Cookie", rotatedCookie);
 
     expect(compromisedSessionResponse.status).toBe(401);
-    expect(await RefreshSession.countDocuments({ revokedAt: { $ne: null } })).toBe(1);
+    expect(
+      await RefreshSession.countDocuments({ revokedAt: { $ne: null } }),
+    ).toBe(1);
   });
 
   it("changes the password and immediately invalidates existing access and refresh tokens", async () => {
@@ -155,9 +162,11 @@ describe("authentication API", () => {
   });
 
   it("uses the same forgot-password response for an unknown email", async () => {
-    const response = await request(app).post("/api/v1/auth/forgot-password").send({
-      email: "unknown@example.test",
-    });
+    const response = await request(app)
+      .post("/api/v1/auth/forgot-password")
+      .send({
+        email: "unknown@example.test",
+      });
 
     expect(response.status).toBe(202);
     expect(response.body.message).toBe(

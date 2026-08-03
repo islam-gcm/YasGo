@@ -84,7 +84,11 @@ const readFile = async (req, res) => {
     throw new ApiError(404, "FILE_CONTENT_NOT_FOUND", "The stored file content was not found.");
   }
 
-  res.type(file.mimeType).sendFile(filePath);
+  // Uploaded public media is rendered by the web client, which may be hosted on
+  // a different origin from the API. Override Helmet's same-origin default while
+  // retaining the authorization checks above for private files.
+  res.set("Cross-Origin-Resource-Policy", "cross-origin");
+  res.type(file.mimeType).sendFile(filePath, { dotfiles: "allow" });
 };
 
 module.exports = { readFile, uploadFile };

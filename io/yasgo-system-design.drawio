@@ -61,7 +61,7 @@
                 <mxCell id="m9" value="Admin Audit Log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;fontColor=#333333;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="995" y="470" width="300" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="formula" value="Price inputs: capacity + vehicle year + make + trip km + day/night" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEA;strokeColor=#D6B656;fontColor=#5C4A13;fontSize=12;" parent="1" vertex="1">
+                <mxCell id="formula" value="Price inputs: capacity + vehicle year + trip km + day/night + refrigeration requirement" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEA;strokeColor=#D6B656;fontColor=#5C4A13;fontSize=12;" parent="1" vertex="1">
                     <mxGeometry x="995" y="540" width="300" height="38" as="geometry"/>
                 </mxCell>
                 <mxCell id="db" value="&lt;b&gt;APPLICATION DATABASE&lt;/b&gt;&lt;br&gt;Accounts, rotating refresh sessions, file metadata, requests, expiring offers, deliveries and audit" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
@@ -117,7 +117,7 @@
                 <mxCell id="phase1" value="DRIVER ONBOARDING" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=14;fontStyle=1;fontColor=#6817DC;" parent="w1" vertex="1">
                     <mxGeometry x="45" y="90" width="360" height="30" as="geometry"/>
                 </mxCell>
-                <mxCell id="wa" value="Driver uploads licence, casier judiciaire and carte grise files, then submits personal and vehicle information" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="wa" value="Driver uploads licence, casier judiciaire and carte grise files, then submits vehicle information including refrigeration capability" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="45" y="130" width="250" height="95" as="geometry"/>
                 </mxCell>
                 <mxCell id="wb" value="Admin manually reviews application" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;strokeWidth=2;fontColor=#333333;fontSize=13;" parent="w1" vertex="1">
@@ -135,13 +135,13 @@
                 <mxCell id="phase2" value="REQUEST, MATCHING AND NEGOTIATION" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=14;fontStyle=1;fontColor=#6817DC;" parent="w1" vertex="1">
                     <mxGeometry x="45" y="380" width="500" height="30" as="geometry"/>
                 </mxCell>
-                <mxCell id="we" value="User creates delivery request" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="we" value="User creates delivery request and specifies whether refrigeration is required" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="45" y="425" width="180" height="80" as="geometry"/>
                 </mxCell>
                 <mxCell id="wf" value="Driver sets departure, optional arrival, date and shift" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="275" y="425" width="205" height="80" as="geometry"/>
                 </mxCell>
-                <mxCell id="wg" value="System shows requests from nearest to furthest" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="wg" value="System filters by capacity, destination and refrigeration, then sorts nearest to furthest" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="530" y="425" width="210" height="80" as="geometry"/>
                 </mxCell>
                 <mxCell id="wh" value="Price band is calculated; driver selects offer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
@@ -258,7 +258,7 @@
                 <mxCell id="driverProfile" value="&lt;b&gt;DRIVER PROFILE&lt;/b&gt;&lt;hr&gt;account_id&lt;br&gt;licence_number + issued_at&lt;br&gt;driver_licence_file_id&lt;br&gt;casier_number&lt;br&gt;criminal_record_file_id&lt;br&gt;approval_status&lt;br&gt;completed_deliveries" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="360" y="90" width="225" height="240" as="geometry"/>
                 </mxCell>
-                <mxCell id="vehicle" value="&lt;b&gt;VEHICLE&lt;/b&gt;&lt;hr&gt;id, driver_id&lt;br&gt;make, model, year&lt;br&gt;registration_number&lt;br&gt;capacity&lt;br&gt;carte_grise_number&lt;br&gt;registration_file_id" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
+                <mxCell id="vehicle" value="&lt;b&gt;VEHICLE&lt;/b&gt;&lt;hr&gt;id, driver_id&lt;br&gt;make, model, year&lt;br&gt;registration_number&lt;br&gt;capacity&lt;br&gt;has_refrigeration&lt;br&gt;carte_grise_number&lt;br&gt;registration_file_id" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="660" y="100" width="215" height="200" as="geometry"/>
                 </mxCell>
                 <mxCell id="audit" value="&lt;b&gt;AUDIT LOG&lt;/b&gt;&lt;hr&gt;id, admin_id&lt;br&gt;action&lt;br&gt;target_type, target_id&lt;br&gt;details&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F6F6F8;strokeColor=#555555;strokeWidth=2;fontColor=#333333;fontSize=13;" parent="d1" vertex="1">
@@ -267,7 +267,7 @@
                 <mxCell id="wilaya" value="&lt;b&gt;WILAYA&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;code&lt;br&gt;name_ar&lt;br&gt;name_fr&lt;br&gt;latitude, longitude" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="1260" y="110" width="205" height="180" as="geometry"/>
                 </mxCell>
-                <mxCell id="request" value="&lt;b&gt;DELIVERY REQUEST&lt;/b&gt;&lt;hr&gt;id, user_id&lt;br&gt;departure_wilaya_id&lt;br&gt;arrival_wilaya_id&lt;br&gt;pickup / delivery location&lt;br&gt;product, category, weight, size&lt;br&gt;preferred_date, image_file_id&lt;br&gt;status" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
+                <mxCell id="request" value="&lt;b&gt;DELIVERY REQUEST&lt;/b&gt;&lt;hr&gt;id, user_id&lt;br&gt;departure_wilaya_id&lt;br&gt;arrival_wilaya_id&lt;br&gt;pickup / delivery location&lt;br&gt;product, category, weight, size&lt;br&gt;requires_refrigeration&lt;br&gt;preferred_date, image_file_id&lt;br&gt;status" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="55" y="400" width="250" height="245" as="geometry"/>
                 </mxCell>
                 <mxCell id="trip" value="&lt;b&gt;DRIVER TRIP&lt;/b&gt;&lt;hr&gt;id, driver_id, vehicle_id&lt;br&gt;departure_wilaya_id&lt;br&gt;arrival_wilaya_id (optional)&lt;br&gt;departure_date&lt;br&gt;shift: DAY | NIGHT&lt;br&gt;status" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
@@ -288,7 +288,7 @@
                 <mxCell id="statusNote" value="&lt;b&gt;DELIVERY STATUS&lt;/b&gt;&lt;br&gt;Pending → Negotiating → Accepted → Picked up → In transit → Arrived → Delivered&lt;br&gt;Arrived requires fresh, accurate GPS inside the circular destination radius." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="55" y="750" width="575" height="120" as="geometry"/>
                 </mxCell>
-                <mxCell id="priceNote" value="&lt;b&gt;PRICE RANGE INPUTS&lt;/b&gt;&lt;br&gt;Vehicle capacity + vehicle year + make + trip kilometres + day/night shift" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
+                <mxCell id="priceNote" value="&lt;b&gt;PRICE RANGE INPUTS&lt;/b&gt;&lt;br&gt;Vehicle capacity + vehicle year + trip kilometres + day/night shift + 1.15 refrigeration factor when required" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="690" y="770" width="250" height="100" as="geometry"/>
                 </mxCell>
                 <mxCell id="fileAsset" value="&lt;b&gt;FILE ASSET&lt;/b&gt;&lt;hr&gt;id, owner_id&lt;br&gt;storage_key&lt;br&gt;original_name&lt;br&gt;mime_type, size_bytes&lt;br&gt;purpose&lt;br&gt;visibility: PUBLIC | PRIVATE&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">

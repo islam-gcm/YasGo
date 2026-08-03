@@ -22,6 +22,7 @@ const getProfile = async (req, res) => {
           model: vehicle.model,
           year: vehicle.year,
           capacityKg: vehicle.capacityKg,
+          hasRefrigeration: vehicle.hasRefrigeration,
         };
       }
     }

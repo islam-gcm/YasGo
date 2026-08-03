@@ -8,17 +8,38 @@ const {
   updateTrip,
 } = require("../controllers/driverTripController");
 const { authenticate } = require("../middleware/authenticate");
-const { requireApprovedDriver } = require("../middleware/authorize");
+const {
+  requireApprovedDriver,
+  requireOnlineDriver,
+} = require("../middleware/authorize");
 const { validate } = require("../middleware/validate");
-const { tripSchema, updateTripSchema } = require("../validators/resourceValidators");
+const {
+  tripSchema,
+  updateTripSchema,
+} = require("../validators/resourceValidators");
 
 const driverTripRouter = Router();
 driverTripRouter.use(authenticate);
-driverTripRouter.post("/", requireApprovedDriver, validate(tripSchema), createTrip);
+driverTripRouter.post(
+  "/",
+  requireApprovedDriver,
+  validate(tripSchema),
+  createTrip,
+);
 driverTripRouter.get("/me", requireApprovedDriver, listMyTrips);
-driverTripRouter.get("/:tripId/matches", requireApprovedDriver, listMatches);
+driverTripRouter.get(
+  "/:tripId/matches",
+  requireApprovedDriver,
+  requireOnlineDriver,
+  listMatches,
+);
 driverTripRouter.get("/:tripId", getTrip);
-driverTripRouter.patch("/:tripId", requireApprovedDriver, validate(updateTripSchema), updateTrip);
+driverTripRouter.patch(
+  "/:tripId",
+  requireApprovedDriver,
+  validate(updateTripSchema),
+  updateTrip,
+);
 driverTripRouter.delete("/:tripId", requireApprovedDriver, cancelTrip);
 
 module.exports = { driverTripRouter };

@@ -11,6 +11,7 @@ Express, MongoDB, and Socket.IO API for the YasGo internship project.
 - Delivery requests, driver trips, proximity matching, and price ranges.
 - Offers, counteroffers, expiration, acceptance, and the 80/20 commission split.
 - Delivery status transitions, live location updates, and the arrival-radius rule.
+- Cached OSRM road routing with real driving geometry, distance, and duration.
 - Participant reviews and administration endpoints.
 - Authenticated Socket.IO rooms and resource subscriptions.
 
@@ -28,6 +29,10 @@ Change it before deploying the application.
 The API is served under `/api/v1`. `GET /api/v1/health` is public. The server also seeds missing wilayas when it starts.
 
 Uploaded files are stored in the directory configured by `UPLOAD_DIR`. The default local directory is ignored by Git.
+
+Road routes use `OSRM_BASE_URL`. It defaults to the public OSRM demo server for
+local development; point it to a managed or self-hosted OSRM instance before
+running production traffic.
 
 The React client keeps the access token in memory and sends it using the
 `Authorization: Bearer <token>` header. The refresh token is never exposed to

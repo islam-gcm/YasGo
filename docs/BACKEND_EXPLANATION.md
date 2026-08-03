@@ -17,7 +17,7 @@ The backend uses:
 - Nodemailer for password-reset email
 - Vitest, Supertest, and MongoDB Memory Server for integration tests
 
-The React frontend is intentionally outside the current implementation.
+The mobile-first frontend is implemented with React and Vite. It uses Leaflet with OpenStreetMap tiles for route previews and live-delivery tracking.
 
 ## Table of contents
 
@@ -189,6 +189,7 @@ Services contain reusable business logic:
 - `authService`: accounts and passwords.
 - `refreshSessionService`: refresh-token sessions and rotation.
 - `pricingService`: delivery price ranges and commission splits.
+- `pushService`: Web Push notifications for available drivers whose browser is not connected.
 - `resourceService`: owned-file and wilaya verification.
 - `auditService`: administrative audit records.
 - `emailService`: password-reset email.
@@ -243,6 +244,7 @@ Stores account identity and public statistics:
 - Avatar reference.
 - Cached average rating.
 - Cached completed-delivery count.
+- Driver online/offline state and the time it last changed.
 - Authentication version used to invalidate tokens.
 
 Passwords are never stored as plain text. Sensitive password and reset fields are excluded from normal queries and responses.
@@ -280,6 +282,7 @@ Stores a driver's vehicle:
 - Make, model and year.
 - Registration number.
 - Weight and optional volume capacity.
+- Whether refrigeration equipment is available.
 - Carte grise number.
 - Registration-document reference.
 - Active status.
@@ -317,6 +320,7 @@ Created by a normal user and contains:
 - Sender.
 - Pickup and destination.
 - Product details, weight and dimensions.
+- Whether a refrigerated vehicle is required.
 - Optional product image.
 - Preferred date.
 - Status: `pending`, `negotiating`, `accepted`, or `cancelled`.
@@ -484,6 +488,10 @@ authorizeRoles("admin")
 
 `requireApprovedDriver` checks both the driver role and an approved driver application.
 
+`requireOnlineDriver` checks the driver's persisted availability state. It is
+used on request-discovery routes so an offline driver cannot continue polling
+for new work from another tab or an older client.
+
 Controllers additionally enforce ownership and participation. For example, knowing a delivery ID does not allow an unrelated account to read it.
 
 ## 8. Driver approval
@@ -507,6 +515,29 @@ The application service verifies:
 The client cannot submit an approved status. Only an admin can approve or reject an application.
 
 A rejected driver can correct and resubmit the application. An approved application cannot be replaced through the correction endpoint.
+
+### Driver online/offline availability
+
+After approval, the driver's home screen exposes one large availability
+control. The backend stores `isOnline` on the User document and updates
+`availabilityChangedAt` only when the value actually changes. Going online may
+also store a temporary last-known GeoJSON point for nearby-match ranking; it is
+cleared on offline and never serialized as public profile data.
+
+```text
+Approved driver + location permission
+  → capture a current point while going online
+  → PATCH /api/v1/drivers/me/availability
+  → validate availability and optional GeoJSON point
+  → persist availability, temporary point, and change time
+  → return the refreshed private account
+```
+
+Location permission is a client-side prerequisite because the browser owns the
+permission prompt. The API independently enforces active-account and approved-
+driver authorization. Going offline does not cancel trips or active deliveries;
+it only stops discovery of new requests. If an administrator blocks or
+deactivates a driver, the backend also forces `isOnline` to `false`.
 
 ## 9. Wilaya catalogue
 
@@ -534,7 +565,7 @@ The server automatically inserts missing wilayas during startup. `npm run seed` 
 
 Only a normal user can create a delivery request.
 
-`POST /api/v1/delivery-requests` validates the product, resolves wilaya codes, verifies an optional product-image file, and creates a request with status `pending`.
+`POST /api/v1/delivery-requests` validates the product and its refrigeration requirement, resolves wilaya codes, verifies an optional product-image file, and creates a request with status `pending`.
 
 The owner can edit only while the status is:
 
@@ -551,17 +582,25 @@ Cancelling also closes pending offers with `request_cancelled` and notifies affe
 Only an approved driver can publish a trip.
 
 The backend verifies that the selected vehicle is active and belongs to the driver.
+The driver supplies only a starting wilaya and an optional destination wilaya.
+The API resolves their canonical labels and center coordinates itself, so the
+driver does not disclose an exact address and cannot submit manipulated route
+coordinates. A departure in the current minute is valid; past departures are
+rejected.
 
 Matching:
 
 1. Loads pending or negotiating delivery requests.
-2. Removes products exceeding vehicle capacity.
-3. When the trip has an arrival, keeps destination-compatible requests.
-4. Calculates pickup distance from the driver's departure.
-5. Sorts nearest pickup to furthest pickup.
-6. Applies pagination.
+2. Keeps pickups in the driver's selected starting wilaya.
+3. Removes products exceeding vehicle capacity.
+4. Removes cold-chain requests when the trip's vehicle is not refrigerated.
+5. When the trip has an arrival, keeps destination-compatible requests.
+6. Keeps only requests scheduled at or after the trip departure.
+7. Calculates approximate pickup distance from the starting wilaya centre.
+8. Sorts nearest pickup to furthest pickup.
+9. Applies pagination.
 
-The product flow remains trip-first: a driver publishes a trip before seeing relevant requests.
+The product flow remains trip-first: a driver publishes a trip before seeing relevant requests. The driver must also be online to load matches. When a new delivery request is created, real-time and push notifications are sent only to compatible trip owners whose accounts are currently online.
 
 ## 12. Pricing
 
@@ -576,8 +615,8 @@ The price estimate considers:
 - Distance.
 - Vehicle capacity.
 - Vehicle year.
-- Vehicle make.
 - Day or night shift.
+- Whether the request requires refrigeration.
 
 Conceptually:
 
@@ -588,19 +627,25 @@ minimum =
   base
   × capacity factor
   × age factor
-  × make factor
   × shift factor
+  × refrigeration factor
 
 maximum = minimum × 1.25
 ```
 
-Night shift uses a `1.15` factor. Prices are rounded to the nearest 100 DA.
+Night shift uses a `1.15` factor. A request requiring refrigeration also uses a `1.15` factor; a normal request uses `1.00`, even if the selected vehicle happens to be refrigerated. Prices are rounded to the nearest 100 DA.
+
+The driver interface turns this permitted range into a bounded slider with `−` and `+` controls in 100 DA steps. It updates the chosen total and the 80/20 commission preview immediately. This is a presentation convenience only: the backend recalculates the range and rejects an out-of-range offer.
+
+The price service rejects an incompatible trip with `409 REFRIGERATED_VEHICLE_REQUIRED`, so a non-refrigerated vehicle can never submit a valid offer for cold-chain cargo.
+
+Vehicle make is intentionally excluded from the pricing formula.
 
 This formula is deterministic and understandable for the internship. A production system could replace the approximate distance with a road-routing provider and store pricing factors in an admin-managed configuration.
 
 ## 13. Offers and counteroffers
 
-An approved driver sends an initial offer for a matching request. The backend verifies trip ownership, vehicle capacity, request availability, and the permitted price range.
+An approved driver sends an initial offer for a matching request. The backend verifies trip ownership, vehicle capacity, refrigeration compatibility, request availability, and the permitted price range.
 
 The server calculates the commission split:
 
@@ -638,12 +683,11 @@ stateDiagram-v2
     arrived --> delivered
 
     accepted --> cancelled
-    picked_up --> cancelled
-    in_transit --> cancelled
-    arrived --> cancelled
 ```
 
 Only the assigned driver can update delivery status.
+
+Cancellation is only permitted before pickup. Once goods are picked up, the delivery must proceed through the remaining statuses to completion.
 
 Skipped transitions are rejected. For example, `accepted → delivered` is not allowed.
 
@@ -654,6 +698,12 @@ When a delivery reaches `delivered`, both participants' completed-delivery count
 Tracking updates are accepted only while status is `picked_up` or `in_transit`.
 
 Each update contains an exact coordinate, GPS accuracy, and device timestamp. The backend checks driver assignment, active tracking status, valid coordinates, reasonable accuracy, and a non-future timestamp.
+
+The React frontend renders these coordinates using Leaflet and OpenStreetMap. Route previews show the pickup and destination markers. The live journey view adds a pulsing driver radar marker, the reported GPS-accuracy circle, and the destination arrival-radius circle.
+
+The approved driver's browser starts a high-accuracy GPS watch automatically as soon as a delivery is `picked_up` or `in_transit`; there is no manual update button. It publishes the first position immediately, then sends meaningful movement after at least 5 seconds and 15 metres, plus a 15-second heartbeat while stationary. The sender receives `delivery.location.updated` through Socket.IO and the map moves immediately. A 15-second latest-location request remains only as a recovery path if a socket message is missed.
+
+This is a professional foreground mobile-web experience. Mobile operating systems may suspend browser GPS after the app is backgrounded or the screen is locked. A production Uber-equivalent with guaranteed background tracking would require a native app (or native wrapper) with explicit background-location permission.
 
 The arrival rule uses a circle around the exact destination point. A polygon is unnecessary because the requirement is simply "within N metres of this coordinate."
 
@@ -715,10 +765,24 @@ delivery.created
 delivery.status.updated
 delivery.location.updated
 delivery.arrival-eligibility.updated
+request.match.created
+request.cancelled
 review.created
 ```
 
 Socket events contain minimal changes. The client uses REST to load full current state.
+
+### Push notifications
+
+Socket.IO requires an open connection. If a driver has chosen to stay online but
+the browser connection is suspended or closed, the server can use the Web Push
+API to deliver the alert.
+
+When a user creates a new delivery request, the server checks capacity and refrigeration compatibility. A fixed-route trip matches the requested destination. A trip with no arrival remains an open-destination trip and can match requests whose pickup wilaya is the driver's departure wilaya. Only drivers whose YasGo availability is online are selected. They receive `request.match.created` over an active socket and may also receive a Web Push alert when the browser connection is unavailable. A driver who presses **Confirm** on the offline dialog receives neither type of new-request alert.
+
+The React driver workspace behaves like an incoming-job radar: it loads compatible requests for every active trip, deduplicates the same request across trips, sorts by pickup distance, refreshes from real-time events, and keeps a 15-second recovery poll. The driver can pass on a card locally or open the bounded price selector to send an offer. Publishing an arrival is never required.
+
+Push subscriptions are stored in the `PushSubscription` collection. Invalid or expired subscriptions are automatically removed.
 
 ## 17. Reviews and profiles
 
@@ -898,6 +962,7 @@ The `.env` file configures:
 - Offer expiration.
 - Arrival radius.
 - Tracking freshness and accuracy.
+- VAPID keys and subject for Web Push notifications.
 - Optional admin seed account.
 
 Environment variables are strings. Numeric values are converted with `Number(...)`, and booleans are compared explicitly:
@@ -982,7 +1047,9 @@ The project intentionally stays simple:
 - No payment gateway.
 - No SMS verification.
 - Registration email verification is deferred.
-- No React frontend yet.
+- The React frontend is an internship demonstration rather than a production application.
+- Vehicle make is excluded from the pricing formula.
+- Cancellation after pickup is not permitted.
 
 These are reasonable for a non-production internship demonstration. They should be revisited before a real deployment.
 

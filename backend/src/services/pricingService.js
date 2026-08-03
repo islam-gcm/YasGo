@@ -3,15 +3,7 @@ const { DriverTrip } = require("../models/DriverTrip");
 const { ApiError } = require("../utils/ApiError");
 const { roadDistanceKm } = require("../utils/geo");
 
-const makeFactors = {
-  mercedes: 1.08,
-  iveco: 1.06,
-  volkswagen: 1.04,
-  renault: 1,
-  peugeot: 1,
-  citroen: 1,
-};
-
+const REFRIGERATION_FACTOR = 1.15;
 const roundToHundred = (amount) => Math.max(500, Math.round(amount / 100) * 100);
 
 const calculatePriceEstimate = async ({ requestId, tripId, driverId }) => {
@@ -29,6 +21,13 @@ const calculatePriceEstimate = async ({ requestId, tripId, driverId }) => {
   if (deliveryRequest.weightKg > trip.vehicle.capacityKg) {
     throw new ApiError(409, "VEHICLE_CAPACITY_EXCEEDED", "The product exceeds the vehicle capacity.");
   }
+  if (deliveryRequest.requiresRefrigeration && !trip.vehicle.hasRefrigeration) {
+    throw new ApiError(
+      409,
+      "REFRIGERATED_VEHICLE_REQUIRED",
+      "This delivery request requires a refrigerated vehicle.",
+    );
+  }
 
   const distanceKm = roadDistanceKm(
     deliveryRequest.pickup.location,
@@ -37,10 +36,12 @@ const calculatePriceEstimate = async ({ requestId, tripId, driverId }) => {
   const vehicleAge = Math.max(0, new Date().getFullYear() - trip.vehicle.year);
   const capacityFactor = 1 + Math.min(trip.vehicle.capacityKg, 5000) / 10000;
   const ageFactor = Math.max(0.9, 1.08 - vehicleAge * 0.01);
-  const makeFactor = makeFactors[trip.vehicle.make.toLowerCase()] || 1.02;
   const shiftFactor = trip.shift === "night" ? 1.15 : 1;
+  const refrigerationFactor = deliveryRequest.requiresRefrigeration ? REFRIGERATION_FACTOR : 1;
   const base = Math.max(500, distanceKm * 15);
-  const minimum = roundToHundred(base * capacityFactor * ageFactor * makeFactor * shiftFactor);
+  const minimum = roundToHundred(
+    base * capacityFactor * ageFactor * shiftFactor * refrigerationFactor,
+  );
   const maximum = roundToHundred(minimum * 1.25);
 
   return {
@@ -51,9 +52,11 @@ const calculatePriceEstimate = async ({ requestId, tripId, driverId }) => {
       factors: {
         distanceKm,
         shift: trip.shift,
-        vehicleMake: trip.vehicle.make,
         vehicleYear: trip.vehicle.year,
         capacityKg: trip.vehicle.capacityKg,
+        requiresRefrigeration: deliveryRequest.requiresRefrigeration,
+        vehicleHasRefrigeration: trip.vehicle.hasRefrigeration,
+        refrigerationFactor,
       },
     },
     deliveryRequest,

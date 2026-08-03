@@ -1,0 +1,751 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+const wilayas = [
+  {
+    code: "16",
+    nameFr: "Alger",
+    nameAr: "الجزائر",
+    center: { coordinates: [3.0588, 36.7538] },
+  },
+  {
+    code: "31",
+    nameFr: "Oran",
+    nameAr: "وهران",
+    center: { coordinates: [-0.6417, 35.6971] },
+  },
+];
+const stop = (wilaya: (typeof wilayas)[number], address: string) => ({
+  wilaya,
+  address,
+  location: { type: "Point", coordinates: wilaya.center.coordinates },
+});
+const request = {
+  id: "request000001",
+  pickup: stop(wilayas[0], "Port of Algiers"),
+  destination: stop(wilayas[1], "Oran centre"),
+  productDescription: "Six sealed cartons",
+  category: "Goods",
+  weightKg: 240,
+  requiresRefrigeration: false,
+  preferredDate: "2026-08-05T09:00:00.000Z",
+  status: "negotiating",
+};
+const vehicle = {
+  id: "vehicle000001",
+  make: "Renault",
+  model: "Master",
+  year: 2022,
+  registrationNumber: "00116-123-16",
+  capacityKg: 1400,
+  hasRefrigeration: false,
+  isActive: true,
+};
+const trip = {
+  id: "trip000001",
+  departure: stop(wilayas[0], "Algiers depot"),
+  arrival: stop(wilayas[1], "Oran"),
+  departureAt: "2026-08-05T07:00:00.000Z",
+  shift: "day",
+  status: "active",
+  vehicle,
+};
+const offer = {
+  id: "offer000001",
+  requestId: request.id,
+  tripId: trip.id,
+  driverId: "driver000001",
+  createdById: "driver000001",
+  amountDA: 1500,
+  driverTakeDA: 1200,
+  yasgoTakeDA: 300,
+  status: "pending",
+  expiresAt: "2026-08-06T09:00:00.000Z",
+  createdAt: "2026-08-05T09:00:00.000Z",
+};
+const driverApplication = {
+  id: "application000001",
+  driverId: "driver000001",
+  vehicleId: vehicle.id,
+  driver: {
+    id: "driver000001",
+    fullName: "Karim Driver",
+    email: "driver@yasgo.test",
+    phone: "+213555555555",
+  },
+  vehicle: {
+    ...vehicle,
+    carteGriseNumber: "CG-001",
+    vehicleRegistrationFileId: "registration-file-001",
+  },
+  licenceNumber: "DL-001",
+  licenceIssuedAt: "2020-04-15T00:00:00.000Z",
+  driverLicenseFileId: "licence-file-001",
+  casierJudiciaireNumber: "CJ-001",
+  criminalRecordFileId: "record-file-001",
+  status: "pending",
+  requestedDocuments: [],
+  submittedAt: "2026-08-05T08:00:00.000Z",
+};
+
+async function mockApi(
+  page: Page,
+  role: "user" | "driver" | "admin",
+  capture: { posts: Array<{ path: string; body: any }> },
+  options: {
+    driverApprovalStatus?:
+      | "not_submitted"
+      | "pending"
+      | "approved"
+      | "changes_requested"
+      | "rejected";
+    vehicles?: Array<typeof vehicle>;
+    application?: typeof driverApplication;
+  } = {},
+) {
+  const account = {
+    id: `${role}000001`,
+    fullName:
+      role === "user"
+        ? "Amina Sender"
+        : role === "driver"
+          ? "Karim Driver"
+          : "YasGo Admin",
+    email: `${role}@yasgo.test`,
+    phone: "+213555555555",
+    role,
+    avatarUrl: null as string | null,
+    status: "active",
+    driverApprovalStatus:
+      role === "driver"
+        ? options.driverApprovalStatus || "approved"
+        : "not_submitted",
+    isOnline: false,
+    completedDeliveries: 4,
+    averageRating: 4.8,
+  };
+  await page.route("**/api/v1/**", async (route: Route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace("/api/v1", "");
+    const method = route.request().method();
+    if (method !== "GET") {
+      let body: any;
+      if (route.request().headers()["content-type"]?.includes("json"))
+        body = route.request().postDataJSON();
+      capture.posts.push({ path, body });
+    }
+    const paged = (items: any[]) => ({
+      items,
+      pagination: { page: 1, limit: 100, total: items.length, pages: 1 },
+    });
+    let data: any = {};
+    if (path === "/auth/me" && method === "GET") data = { account };
+    else if (path === "/auth/me" && method === "PATCH") {
+      account.avatarUrl =
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+      data = { account };
+    } else if (path === "/uploads" && method === "POST")
+      data = {
+        file: {
+          id: "avatar-file-new",
+          url: "/api/v1/uploads/avatar-file-new",
+        },
+      };
+    else if (path.startsWith("/routing/driving"))
+      data = {
+        route: {
+          coordinates: [
+            [3.0588, 36.7538],
+            [2.45, 36.54],
+            [1.31, 36.17],
+            [0.42, 35.88],
+            [-0.6417, 35.6971],
+          ],
+          distanceMeters: 416235,
+          durationSeconds: 16883,
+          provider: "osrm",
+        },
+      };
+    else if (path.endsWith("/price-range"))
+      data = {
+        priceRange: {
+          currency: "DA",
+          minimum: 1200,
+          maximum: 1800,
+          factors: { distanceKm: 423 },
+        },
+      };
+    else if (path.startsWith("/offers/me"))
+      data = paged(role === "user" ? [offer] : []);
+    else if (path.startsWith("/wilayas")) data = wilayas;
+    else if (path.startsWith("/delivery-requests/me")) data = paged([request]);
+    else if (path.startsWith(`/delivery-requests/${request.id}/offers`))
+      data = { offers: [offer] };
+    else if (
+      path === "/driver-trips/me" ||
+      path.startsWith("/driver-trips/me?")
+    )
+      data = { trips: [trip] };
+    else if (path === "/vehicles/me")
+      data = { vehicles: options.vehicles || [vehicle] };
+    else if (path === "/driver-applications/me")
+      data = { application: options.application || driverApplication };
+    else if (path.includes("/matches"))
+      data = paged([
+        {
+          requestId: request.id,
+          pickupWilaya: "Alger",
+          pickupLandmark: "Port of Algiers",
+          destinationWilaya: "Oran",
+          destinationLandmark: "Oran centre",
+          pickupDistanceKm: 2.4,
+          tripDistanceKm: 423,
+          weightKg: 240,
+          requiresRefrigeration: false,
+          preferredDate: request.preferredDate,
+        },
+      ]);
+    else if (path === "/price-estimates")
+      data = {
+        estimate: {
+          currency: "DA",
+          minimum: 1200,
+          maximum: 1800,
+          factors: { distanceKm: 423 },
+        },
+      };
+    else if (path === "/drivers/me/availability")
+      data = { account: { ...account, isOnline: true } };
+    else if (path.startsWith("/deliveries/me"))
+      data = paged([
+        {
+          id: "delivery000001",
+          status: "in_transit",
+          request,
+          sender: { fullName: "Amina Sender" },
+          driver: { fullName: "Karim Driver" },
+          acceptedOffer: offer,
+          arrivalRadiusMeters: 500,
+          createdAt: request.createdAt,
+        },
+      ]);
+    else if (path === "/deliveries/delivery000001")
+      data = {
+        delivery: {
+          id: "delivery000001",
+          status: "in_transit",
+          request,
+          sender: { fullName: "Amina Sender" },
+          driver: { fullName: "Karim Driver" },
+          acceptedOffer: offer,
+          arrivalRadiusMeters: 500,
+        },
+      };
+    else if (path.includes("/location-updates/latest"))
+      data = {
+        location: { type: "Point", coordinates: [2.8, 36.5] },
+        accuracyMeters: 12,
+        recordedAt: "2026-08-05T10:00:00.000Z",
+        isStale: false,
+        arrivalEligibility: {
+          canMarkArrived: false,
+          distanceMeters: 38000,
+          radiusMeters: 500,
+          reason: "outside_arrival_radius",
+        },
+      };
+    else if (path.startsWith("/admin/audit-logs"))
+      data = paged([
+        {
+          id: "audit000001",
+          action: "driver_application_approved",
+          actor: { fullName: "YasGo Admin" },
+          targetModel: "DriverApplication",
+          targetId: "driver000001",
+          createdAt: "2026-08-05T08:00:00.000Z",
+        },
+      ]);
+    else if (path === `/admin/driver-applications/${driverApplication.id}`)
+      data = { application: driverApplication };
+    else if (path.startsWith("/admin/driver-applications"))
+      data = paged([driverApplication]);
+    else if (path.startsWith("/admin/")) data = paged([]);
+    else if (path === "/push/vapid-public-key")
+      data = { vapidPublicKey: "test" };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ success: true, data }),
+    });
+  });
+  await page.route("https://*.tile.openstreetmap.org/**", (route) =>
+    route.fulfill({ status: 204, body: "" }),
+  );
+}
+
+async function expectAccessible(page: Page) {
+  await page.waitForTimeout(750);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  const summary = results.violations
+    .flatMap((violation) =>
+      violation.nodes.map(
+        (node) =>
+          `${violation.id} ${node.target.join(" ")}: ${node.failureSummary?.split("\n")[1]?.trim() || violation.help}`,
+      ),
+    )
+    .join("\n");
+  expect(results.violations.length, `${page.url()}\n${summary}`).toBe(0);
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth + 1,
+    ),
+  ).toBe(true);
+}
+
+test("customer negotiates in context without navigation", async ({
+  page,
+}, testInfo) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture);
+  await page.goto("/app/requests");
+  await expect(
+    page.getByRole("heading", { name: "Delivery requests" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Negotiate/ }).click();
+  await expect(page.getByRole("dialog", { name: /Offers:/ })).toBeVisible();
+  await expect(
+    page.getByText(/Driver receives|You receive|You earn|YasGo service/),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: /Counter/ }).click();
+  const counter = page.getByLabel("Offer amount");
+  await expect(counter).toHaveAttribute("type", "range");
+  await page.getByRole("button", { name: "Increase offer by 100 DA" }).click();
+  await page.getByRole("button", { name: "Send counteroffer" }).click();
+  expect(
+    capture.posts.some(
+      (item) =>
+        item.path === `/offers/${offer.id}/counteroffers` &&
+        item.body.amountDA === 1600,
+    ),
+  ).toBe(true);
+  await expectAccessible(page);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({
+    path: testInfo.outputPath("customer-negotiation.png"),
+    fullPage: true,
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("button", { name: /Negotiate/ })).toBeFocused();
+});
+
+test("customer counters from offer history with the bounded price slider", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture);
+  await page.goto("/app/offers");
+  await expect(page.getByRole("heading", { name: "Offers" })).toBeVisible();
+  await page.getByRole("button", { name: "Counter", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Make a counteroffer" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Offer amount")).toHaveAttribute(
+    "type",
+    "range",
+  );
+  await expect(
+    dialog.getByText(/Driver receives|You receive|You earn|YasGo service/),
+  ).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Increase offer by 100 DA" }).click();
+  await dialog.getByRole("button", { name: "Send counteroffer" }).click();
+  expect(
+    capture.posts.some(
+      (item) =>
+        item.path === `/offers/${offer.id}/counteroffers` &&
+        item.body.amountDA === 1600,
+    ),
+  ).toBe(true);
+});
+
+test("driver prices a matching load and stays on the trip", async ({
+  page,
+}, testInfo) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture);
+  await page.goto(`/app/trips?id=${trip.id}`);
+  await expect(
+    page.getByRole("heading", { name: "Matching loads" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Price & offer" }).click();
+  await expect(
+    page.getByRole("dialog", {
+      name: "Alger, Port of Algiers → Oran, Oran centre",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("Allowed range")).toBeVisible();
+  await expect(page.getByText(/Driver receives/)).toBeVisible();
+  await expect(page.getByText(/YasGo service/)).toBeVisible();
+  await page.getByRole("button", { name: /Send offer/ }).click();
+  expect(
+    capture.posts.some(
+      (item) => item.path === `/delivery-requests/${request.id}/offers`,
+    ),
+  ).toBe(true);
+  expect(page.url()).toContain("/app/trips");
+  await expectAccessible(page);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({
+    path: testInfo.outputPath("driver-offer.png"),
+    fullPage: true,
+  });
+});
+
+test("driver publishes a trip using service areas without exact addresses", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture);
+  await page.goto("/app/trips?new=true");
+
+  const dialog = page.getByRole("dialog", { name: "Publish a trip" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Pickup point")).toHaveCount(0);
+  await expect(dialog.getByLabel("Arrival point")).toHaveCount(0);
+
+  await dialog.getByLabel("Vehicle").selectOption(vehicle.id);
+  await dialog.getByLabel("Starting area").selectOption("16");
+  await dialog.getByLabel("Destination area (optional)").selectOption("31");
+  await dialog.getByRole("button", { name: "Use now" }).click();
+  await dialog.getByRole("button", { name: "Publish trip" }).click();
+
+  await expect(dialog).toBeHidden();
+  const created = capture.posts.find(
+    (item) => item.path === "/driver-trips",
+  )?.body;
+  expect(created).toMatchObject({
+    vehicleId: vehicle.id,
+    departure: { wilayaCode: "16" },
+    arrival: { wilayaCode: "31" },
+    shift: "day",
+  });
+  expect(Object.keys(created.departure)).toEqual(["wilayaCode"]);
+  expect(Object.keys(created.arrival)).toEqual(["wilayaCode"]);
+  expect(new Date(created.departureAt).getTime()).toBeGreaterThanOrEqual(
+    Math.floor(Date.now() / 60_000) * 60_000,
+  );
+  await expectAccessible(page);
+  await expectNoHorizontalOverflow(page);
+});
+
+test("approved driver can enable guarded availability", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["geolocation"], {
+    origin: "http://127.0.0.1:5173",
+  });
+  await context.setGeolocation({ latitude: 36.7538, longitude: 3.0588 });
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture);
+  await page.goto("/app/profile");
+  await expect(page.getByText("Location permission ready")).toBeVisible();
+  await page.getByRole("button", { name: "Go online" }).click();
+  await expect(
+    page.getByRole("heading", { name: "You’re online" }),
+  ).toBeVisible();
+  expect(
+    capture.posts.some(
+      (item) =>
+        item.path === "/drivers/me/availability" && item.body.isOnline === true,
+    ),
+  ).toBe(true);
+  await expectAccessible(page);
+});
+
+test("incomplete driver setup opens directly and confirms details before submit", async ({
+  page,
+}, testInfo) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture, {
+    driverApprovalStatus: "not_submitted",
+    vehicles: [vehicle],
+  });
+  await page.goto("/app/profile?driverSetup=true");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName("Driver application");
+  await dialog.getByLabel("Licence number").fill("DL-2026-44");
+  await dialog.getByLabel("Issued on").fill("2020-04-15");
+  await dialog.getByLabel("Driver licence file").setInputFiles({
+    name: "driver-licence.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("driver licence"),
+  });
+  await dialog.getByLabel("Casier judiciaire number").fill("CJ-2026-11");
+  await dialog.getByLabel("Criminal record file").setInputFiles({
+    name: "criminal-record.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("criminal record"),
+  });
+  await expect(dialog.getByText("driver-licence.pdf")).toBeVisible();
+  await expect(dialog.getByText("criminal-record.pdf")).toBeVisible();
+  await expect(dialog.getByText("Ready to upload")).toHaveCount(2);
+  await page.screenshot({
+    path: testInfo.outputPath("document-uploads.png"),
+    fullPage: true,
+  });
+  await dialog.getByRole("button", { name: "Review application" }).click();
+  await expect(
+    dialog.getByRole("heading", { name: "Check before submitting" }),
+  ).toBeVisible();
+  await expect(dialog.getByText("Renault Master · 00116-123-16")).toBeVisible();
+  await expect(dialog.getByText("driver-licence.pdf")).toBeVisible();
+  await expect(dialog.getByText("criminal-record.pdf")).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Confirm & submit" }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});
+
+test("profile photo can be adjusted and updates the account identity", async ({
+  page,
+}, testInfo) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture);
+  await page.goto("/app/profile");
+  await page.getByLabel("Change profile photo").setInputFiles({
+    name: "portrait.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAABFElEQVR4nO3BMQEAAADCoPVPbQ0PoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgZwABxQAB9pNfWQAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  const editor = page.getByRole("dialog", { name: "Adjust profile photo" });
+  await expect(editor).toBeVisible();
+  await editor.getByLabel("Photo zoom").fill("1.35");
+  await expect(editor.getByText("Drag to position")).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("profile-photo-editor.png"),
+    fullPage: false,
+  });
+  await editor.getByRole("button", { name: "Use this photo" }).click();
+  await expect(editor).toBeHidden();
+  expect(capture.posts.some((item) => item.path === "/uploads")).toBe(true);
+  expect(
+    capture.posts.some(
+      (item) =>
+        item.path === "/auth/me" && item.body.avatarFileId === "avatar-file-new",
+    ),
+  ).toBe(true);
+  await page.goto("/app");
+  await expect(page.locator(".welcome-avatar img")).toBeVisible();
+  await expect(page.locator(".sidebar__profile .avatar img")).toBeAttached();
+  await expectAccessible(page);
+});
+
+test("admin can request a clearer individual upload", async ({ page }) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "admin", capture);
+  await page.goto("/app/applications");
+  await page.getByRole("button", { name: "Review" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: "Review driver application",
+  });
+  await expect(dialog.getByText("Uploaded documents")).toBeVisible();
+  await dialog.getByLabel("Driver licence").check();
+  await dialog
+    .getByLabel("Review note")
+    .fill("The licence image is blurred. Upload a clearer copy.");
+  await dialog.getByRole("button", { name: "Request clearer upload" }).click();
+  expect(
+    capture.posts.some(
+      (item) =>
+        item.path === `/admin/driver-applications/${driverApplication.id}` &&
+        item.body.status === "changes_requested" &&
+        item.body.requestedDocuments?.[0] === "driver_license",
+    ),
+  ).toBe(true);
+});
+
+test("live delivery uses a real map and blocks premature arrival", async ({
+  page,
+}, testInfo) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture);
+  await page.goto("/app/deliveries?id=delivery000001");
+  await expect(page.locator(".leaflet-route-map__canvas")).toBeVisible();
+  await expect(page.getByText(/416 km · 4 hr 41 min/)).toBeVisible();
+  const arrived = page.getByRole("button", { name: /Mark Arrived/ });
+  await expect(arrived).toBeDisabled();
+  await expect(page.getByText(/38 km/i)).toBeVisible();
+  await expectAccessible(page);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({
+    path: testInfo.outputPath("live-delivery.png"),
+    fullPage: true,
+  });
+});
+
+test("admin audit trail is accessible and readable", async ({ page }) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "admin", capture);
+  await page.goto("/app/audit");
+  await expect(
+    page.getByRole("heading", { name: "Audit trail" }),
+  ).toBeVisible();
+  await expect(page.getByText("driver application approved")).toBeVisible();
+  await expectAccessible(page);
+  await expectNoHorizontalOverflow(page);
+});
+
+test("customer route surface and request modal remain accessible", async ({
+  page,
+}, testInfo) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture);
+  for (const path of ["/", "/app", "/app/offers", "/app/profile"]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    await expectAccessible(page);
+    await expectNoHorizontalOverflow(page);
+    if (path === "/") {
+      await page.screenshot({
+        path: testInfo.outputPath("landing.png"),
+        fullPage: true,
+      });
+    }
+  }
+  await page.goto("/app/requests");
+  const trigger = page.getByRole("button", { name: /New request/ });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", {
+    name: "Create a delivery request",
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /Close/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test("customer publishes a complete request with pickup GPS and current timing", async ({
+  page,
+  context,
+}, testInfo) => {
+  await context.grantPermissions(["geolocation"], {
+    origin: "http://127.0.0.1:5173",
+  });
+  await context.setGeolocation({ latitude: 36.7538, longitude: 3.0588 });
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture);
+  await page.goto("/app/requests?new=true");
+  const dialog = page.getByRole("dialog", {
+    name: "Create a delivery request",
+  });
+
+  const currentLocation = dialog.getByRole("button", {
+    name: /Use my current location/,
+  });
+  await expect(currentLocation).toHaveCount(1);
+  await currentLocation.click();
+  await expect(dialog.getByLabel("Wilaya").nth(0)).toHaveValue("16");
+  const pickupLandmark = dialog.getByLabel("Street / landmark").nth(0);
+  await pickupLandmark.click();
+  await pickupLandmark.pressSequentially("Grande Poste", { delay: 20 });
+  await expect(pickupLandmark).toBeFocused();
+  await expect(pickupLandmark).toHaveValue("Grande Poste");
+  await dialog.getByLabel("Wilaya").nth(1).selectOption("31");
+  const destinationLandmark = dialog.getByLabel("Street / landmark").nth(1);
+  await destinationLandmark.click();
+  await destinationLandmark.pressSequentially("Port of Oran", { delay: 20 });
+  await expect(destinationLandmark).toBeFocused();
+  await expect(destinationLandmark).toHaveValue("Port of Oran");
+  await dialog.getByRole("button", { name: /Package details/ }).click();
+
+  await dialog.getByLabel("Category").selectOption("Electronics");
+  await dialog.getByLabel("Weight (kg)").fill("24.5");
+  await dialog
+    .getByLabel("Description")
+    .fill("Two sealed boxes of computer equipment");
+  await dialog.getByLabel("Length (cm)").fill("80");
+  await dialog.getByLabel("Width (cm)").fill("60");
+  await dialog.getByLabel("Height (cm)").fill("50");
+  await dialog.getByRole("button", { name: /Choose timing/ }).click();
+
+  await expect(dialog.getByText(/Alger, Grande Poste/)).toBeVisible();
+  await expect(dialog.getByText(/Oran, Port of Oran/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Use now" }).click();
+  const pickupTime = dialog.getByLabel("Preferred pickup date & time");
+  expect(new Date(await pickupTime.inputValue()).getTime()).toBeGreaterThanOrEqual(
+    new Date((await pickupTime.getAttribute("min")) || "").getTime(),
+  );
+  await expectAccessible(page);
+  await expectNoHorizontalOverflow(page);
+  await page.screenshot({
+    path: testInfo.outputPath("request-summary.png"),
+    fullPage: false,
+  });
+  await dialog.getByRole("button", { name: /Publish request/ }).click();
+  await expect(dialog).toBeHidden();
+
+  const created = capture.posts.find(
+    (item) => item.path === "/delivery-requests",
+  )?.body;
+  expect(created).toMatchObject({
+    pickup: {
+      wilayaCode: "16",
+      address: "Grande Poste",
+      location: { coordinates: [3.0588, 36.7538] },
+    },
+    destination: {
+      wilayaCode: "31",
+      address: "Port of Oran",
+    },
+    productDescription: "Two sealed boxes of computer equipment",
+    category: "Electronics",
+    weightKg: 24.5,
+    dimensions: { lengthCm: 80, widthCm: 60, heightCm: 50 },
+  });
+  expect(new Date(created.preferredDate).getTime()).toBeGreaterThanOrEqual(
+    Math.floor(Date.now() / 60_000) * 60_000,
+  );
+});
+
+test("driver overview and offer history pass the route sweep", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture);
+  for (const path of ["/app", "/app/offers"]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    await expectAccessible(page);
+    await expectNoHorizontalOverflow(page);
+  }
+});
+
+test("admin overview, approvals, accounts, deliveries and profile pass the route sweep", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "admin", capture);
+  for (const path of [
+    "/app",
+    "/app/applications",
+    "/app/accounts",
+    "/app/deliveries",
+    "/app/profile",
+  ]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    await expectAccessible(page);
+    await expectNoHorizontalOverflow(page);
+  }
+});

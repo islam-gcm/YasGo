@@ -21,4 +21,16 @@ const buildStop = async (input) => {
   return { wilaya: wilaya.id, address: input.address, location: input.location };
 };
 
-module.exports = { buildStop, findOwnedFile, findWilaya };
+const buildTripArea = async (input) => {
+  const wilaya = await findWilaya(input.wilayaCode);
+  return {
+    wilaya: wilaya.id,
+    address: wilaya.nameFr,
+    location: {
+      type: "Point",
+      coordinates: [...wilaya.center.coordinates],
+    },
+  };
+};
+
+module.exports = { buildStop, buildTripArea, findOwnedFile, findWilaya };

@@ -7,6 +7,9 @@ const serializeUser = (user, driverApprovalStatus) => ({
   avatarUrl: user.avatarFile ? `/api/v1/uploads/${user.avatarFile}` : null,
   role: user.role,
   status: user.status,
+  isOnline: user.role === "driver" ? Boolean(user.isOnline) : null,
+  availabilityChangedAt:
+    user.role === "driver" ? (user.availabilityChangedAt ?? null) : null,
   driverApprovalStatus:
     user.role === "driver" ? (driverApprovalStatus ?? "not_submitted") : null,
   averageRating: user.averageRating,

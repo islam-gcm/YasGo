@@ -4,20 +4,35 @@ const { Offer } = require("../models/Offer");
 const { ApiError } = require("../utils/ApiError");
 const { getPagination, paginated } = require("../utils/pagination");
 const { emitToAccount, emitToRequest } = require("../utils/realtime");
-const { calculatePriceEstimate, splitAmount } = require("../services/pricingService");
+const {
+  calculatePriceEstimate,
+  splitAmount,
+} = require("../services/pricingService");
 
-const offerTtlMilliseconds = () => Number(process.env.OFFER_TTL_HOURS || 24) * 60 * 60 * 1000;
+const offerTtlMilliseconds = () =>
+  Number(process.env.OFFER_TTL_HOURS || 24) * 60 * 60 * 1000;
 
-const serializeOffer = (offer) => ({
-  id: offer.id,
-  requestId: offer.deliveryRequest?.id || offer.deliveryRequest,
-  tripId: offer.trip?.id || offer.trip,
-  driverId: offer.driver?.id || offer.driver,
-  createdById: offer.createdBy?.id || offer.createdBy,
-  respondsToId: offer.respondsTo || null,
+const serializeId = (value) => {
+  if (!value) return null;
+  if (typeof value === "string") return value;
+  if (value._id && value._id !== value) return serializeId(value._id);
+  return value.toString();
+};
+
+const serializeOffer = (offer, includeCommission = false) => ({
+  id: serializeId(offer._id || offer.id),
+  requestId: serializeId(offer.deliveryRequest),
+  tripId: serializeId(offer.trip),
+  driverId: serializeId(offer.driver),
+  createdById: serializeId(offer.createdBy),
+  respondsToId: serializeId(offer.respondsTo),
   amountDA: offer.amountDA,
-  driverTakeDA: offer.driverTakeDA,
-  yasgoTakeDA: offer.yasgoTakeDA,
+  ...(includeCommission
+    ? {
+        driverTakeDA: offer.driverTakeDA,
+        yasgoTakeDA: offer.yasgoTakeDA,
+      }
+    : {}),
   status: offer.status,
   closedReason: offer.closedReason || null,
   expiresAt: offer.expiresAt,
@@ -25,21 +40,35 @@ const serializeOffer = (offer) => ({
   createdAt: offer.createdAt,
 });
 
+const canViewCommission = (user) =>
+  user.role === "driver" || user.role === "admin";
+
 const expireOffersForRequest = async (requestId) => {
   const now = new Date();
-  const expired = await Offer.find({ deliveryRequest: requestId, status: "pending", expiresAt: { $lte: now } });
+  const expired = await Offer.find({
+    deliveryRequest: requestId,
+    status: "pending",
+    expiresAt: { $lte: now },
+  });
   if (expired.length) {
     await Offer.updateMany(
       { _id: { $in: expired.map((offer) => offer.id) }, status: "pending" },
       { $set: { status: "expired", closedAt: now } },
     );
     for (const offer of expired) {
-      const payload = { offerId: offer.id, requestId: requestId.toString(), status: "expired" };
+      const payload = {
+        offerId: offer.id,
+        requestId: requestId.toString(),
+        status: "expired",
+      };
       emitToAccount(offer.driver, "offer.expired", payload);
       emitToRequest(requestId, "offer.expired", payload);
     }
   }
-  const pending = await Offer.exists({ deliveryRequest: requestId, status: "pending" });
+  const pending = await Offer.exists({
+    deliveryRequest: requestId,
+    status: "pending",
+  });
   if (!pending) {
     await DeliveryRequest.updateOne(
       { _id: requestId, status: "negotiating" },
@@ -57,15 +86,25 @@ const assertActionable = async (offer) => {
     throw new ApiError(409, "OFFER_EXPIRED", "This offer has expired.");
   }
   if (offer.status !== "pending") {
-    throw new ApiError(409, "OFFER_NOT_ACTIONABLE", "This offer can no longer be changed.");
+    throw new ApiError(
+      409,
+      "OFFER_NOT_ACTIONABLE",
+      "This offer can no longer be changed.",
+    );
   }
 };
 
 const loadOfferContext = async (offerId) => {
   const offer = await Offer.findById(offerId);
-  if (!offer) throw new ApiError(404, "OFFER_NOT_FOUND", "The offer was not found.");
+  if (!offer)
+    throw new ApiError(404, "OFFER_NOT_FOUND", "The offer was not found.");
   const deliveryRequest = await DeliveryRequest.findById(offer.deliveryRequest);
-  if (!deliveryRequest) throw new ApiError(404, "REQUEST_NOT_FOUND", "The delivery request was not found.");
+  if (!deliveryRequest)
+    throw new ApiError(
+      404,
+      "REQUEST_NOT_FOUND",
+      "The delivery request was not found.",
+    );
   return { deliveryRequest, offer };
 };
 
@@ -73,7 +112,11 @@ const assertParticipant = (req, offer, deliveryRequest) => {
   const isSender = deliveryRequest.sender.equals(req.user.id);
   const isDriver = offer.driver.equals(req.user.id);
   if (!isSender && !isDriver && req.user.role !== "admin") {
-    throw new ApiError(403, "OFFER_FORBIDDEN", "You are not part of this negotiation.");
+    throw new ApiError(
+      403,
+      "OFFER_FORBIDDEN",
+      "You are not part of this negotiation.",
+    );
   }
   return { isDriver, isSender };
 };
@@ -88,13 +131,27 @@ const createInitialOffer = async (req, res) => {
     driverId: req.user.id,
   });
   if (input.amountDA < estimate.minimum || input.amountDA > estimate.maximum) {
-    throw new ApiError(422, "OFFER_OUTSIDE_PRICE_RANGE", "The offer must be inside the permitted price range.", {
-      minimum: estimate.minimum,
-      maximum: estimate.maximum,
-    });
+    throw new ApiError(
+      422,
+      "OFFER_OUTSIDE_PRICE_RANGE",
+      "The offer must be inside the permitted price range.",
+      {
+        minimum: estimate.minimum,
+        maximum: estimate.maximum,
+      },
+    );
   }
-  const existing = await Offer.exists({ deliveryRequest: requestId, driver: req.user.id, status: "pending" });
-  if (existing) throw new ApiError(409, "PENDING_OFFER_EXISTS", "This driver already has a pending offer.");
+  const existing = await Offer.exists({
+    deliveryRequest: requestId,
+    driver: req.user.id,
+    status: "pending",
+  });
+  if (existing)
+    throw new ApiError(
+      409,
+      "PENDING_OFFER_EXISTS",
+      "This driver already has a pending offer.",
+    );
 
   const offer = await Offer.create({
     deliveryRequest: requestId,
@@ -108,27 +165,57 @@ const createInitialOffer = async (req, res) => {
     deliveryRequest.status = "negotiating";
     await deliveryRequest.save();
   }
-  const payload = { offer: serializeOffer(offer) };
-  emitToAccount(deliveryRequest.sender, "offer.created", payload);
-  emitToRequest(requestId, "offer.created", payload);
-  res.status(201).json({ success: true, data: payload });
+  const publicPayload = { offer: serializeOffer(offer) };
+  emitToAccount(deliveryRequest.sender, "offer.created", publicPayload);
+  emitToRequest(requestId, "offer.created", publicPayload);
+  res.status(201).json({
+    success: true,
+    data: { offer: serializeOffer(offer, true) },
+  });
 };
 
 const listRequestOffers = async (req, res) => {
   const deliveryRequest = await DeliveryRequest.findById(req.params.requestId);
-  if (!deliveryRequest) throw new ApiError(404, "REQUEST_NOT_FOUND", "The delivery request was not found.");
-  const hasOffer = await Offer.exists({ deliveryRequest: deliveryRequest.id, driver: req.user.id });
-  if (!deliveryRequest.sender.equals(req.user.id) && !hasOffer && req.user.role !== "admin") {
-    throw new ApiError(403, "OFFER_FORBIDDEN", "You are not part of this negotiation.");
+  if (!deliveryRequest)
+    throw new ApiError(
+      404,
+      "REQUEST_NOT_FOUND",
+      "The delivery request was not found.",
+    );
+  const hasOffer = await Offer.exists({
+    deliveryRequest: deliveryRequest.id,
+    driver: req.user.id,
+  });
+  if (
+    !deliveryRequest.sender.equals(req.user.id) &&
+    !hasOffer &&
+    req.user.role !== "admin"
+  ) {
+    throw new ApiError(
+      403,
+      "OFFER_FORBIDDEN",
+      "You are not part of this negotiation.",
+    );
   }
   await expireOffersForRequest(deliveryRequest.id);
-  const offers = await Offer.find({ deliveryRequest: deliveryRequest.id }).sort({ createdAt: 1 });
-  res.json({ success: true, data: { offers: offers.map(serializeOffer) } });
+  const offers = await Offer.find({ deliveryRequest: deliveryRequest.id }).sort(
+    { createdAt: 1 },
+  );
+  res.json({
+    success: true,
+    data: {
+      offers: offers.map((offer) =>
+        serializeOffer(offer, canViewCommission(req.user)),
+      ),
+    },
+  });
 };
 
 const listMyOffers = async (req, res) => {
   const { page, limit, skip } = getPagination(req.query);
-  const ownedRequestIds = await DeliveryRequest.find({ sender: req.user.id }).distinct("_id");
+  const ownedRequestIds = await DeliveryRequest.find({
+    sender: req.user.id,
+  }).distinct("_id");
   const filter = {
     $or: [
       { driver: req.user.id },
@@ -144,7 +231,12 @@ const listMyOffers = async (req, res) => {
   ]);
   res.json({
     success: true,
-    data: paginated(offers.map(serializeOffer), total, page, limit),
+    data: paginated(
+      offers.map((offer) => serializeOffer(offer, canViewCommission(req.user))),
+      total,
+      page,
+      limit,
+    ),
   });
 };
 
@@ -153,7 +245,27 @@ const getOffer = async (req, res) => {
   assertParticipant(req, offer, deliveryRequest);
   await expireOffersForRequest(deliveryRequest.id);
   const refreshed = await Offer.findById(offer.id);
-  res.json({ success: true, data: { offer: serializeOffer(refreshed) } });
+  res.json({
+    success: true,
+    data: {
+      offer: serializeOffer(refreshed, canViewCommission(req.user)),
+    },
+  });
+};
+
+const getOfferPriceRange = async (req, res) => {
+  const { deliveryRequest, offer } = await loadOfferContext(req.params.offerId);
+  assertParticipant(req, offer, deliveryRequest);
+  await assertActionable(offer);
+  const { estimate } = await calculatePriceEstimate({
+    requestId: deliveryRequest.id,
+    tripId: offer.trip,
+    driverId: offer.driver,
+  });
+  res.json({
+    success: true,
+    data: { priceRange: estimate },
+  });
 };
 
 const createCounteroffer = async (req, res) => {
@@ -161,7 +273,11 @@ const createCounteroffer = async (req, res) => {
   assertParticipant(req, offer, deliveryRequest);
   await assertActionable(offer);
   if (offer.createdBy.equals(req.user.id)) {
-    throw new ApiError(403, "COUNTEROFFER_TURN_INVALID", "The other participant must respond to this offer.");
+    throw new ApiError(
+      403,
+      "COUNTEROFFER_TURN_INVALID",
+      "The other participant must respond to this offer.",
+    );
   }
   const { estimate } = await calculatePriceEstimate({
     requestId: deliveryRequest.id,
@@ -170,17 +286,33 @@ const createCounteroffer = async (req, res) => {
   });
   const amountDA = req.validated.body.amountDA;
   if (amountDA < estimate.minimum || amountDA > estimate.maximum) {
-    throw new ApiError(422, "OFFER_OUTSIDE_PRICE_RANGE", "The counteroffer must be inside the permitted range.", {
-      minimum: estimate.minimum,
-      maximum: estimate.maximum,
-    });
+    throw new ApiError(
+      422,
+      "OFFER_OUTSIDE_PRICE_RANGE",
+      "The counteroffer must be inside the permitted range.",
+      {
+        minimum: estimate.minimum,
+        maximum: estimate.maximum,
+      },
+    );
   }
 
   const changed = await Offer.updateOne(
     { _id: offer.id, status: "pending" },
-    { $set: { status: "superseded", closedReason: "countered", closedAt: new Date() } },
+    {
+      $set: {
+        status: "superseded",
+        closedReason: "countered",
+        closedAt: new Date(),
+      },
+    },
   );
-  if (!changed.modifiedCount) throw new ApiError(409, "OFFER_NOT_ACTIONABLE", "The offer changed before your response.");
+  if (!changed.modifiedCount)
+    throw new ApiError(
+      409,
+      "OFFER_NOT_ACTIONABLE",
+      "The offer changed before your response.",
+    );
   let counteroffer;
   try {
     counteroffer = await Offer.create({
@@ -199,11 +331,26 @@ const createCounteroffer = async (req, res) => {
     );
     throw error;
   }
-  const otherAccountId = deliveryRequest.sender.equals(req.user.id) ? offer.driver : deliveryRequest.sender;
-  const payload = { offer: serializeOffer(counteroffer), supersededOfferId: offer.id };
-  emitToAccount(otherAccountId, "offer.countered", payload);
-  emitToRequest(deliveryRequest.id, "offer.countered", payload);
-  res.status(201).json({ success: true, data: payload });
+  const otherAccountId = deliveryRequest.sender.equals(req.user.id)
+    ? offer.driver
+    : deliveryRequest.sender;
+  const publicPayload = {
+    offer: serializeOffer(counteroffer),
+    supersededOfferId: offer.id,
+  };
+  const recipientIsDriver = deliveryRequest.sender.equals(req.user.id);
+  emitToAccount(otherAccountId, "offer.countered", {
+    ...publicPayload,
+    offer: serializeOffer(counteroffer, recipientIsDriver),
+  });
+  emitToRequest(deliveryRequest.id, "offer.countered", publicPayload);
+  res.status(201).json({
+    success: true,
+    data: {
+      ...publicPayload,
+      offer: serializeOffer(counteroffer, canViewCommission(req.user)),
+    },
+  });
 };
 
 const decideOffer = async (req, res) => {
@@ -211,7 +358,11 @@ const decideOffer = async (req, res) => {
   assertParticipant(req, offer, deliveryRequest);
   await assertActionable(offer);
   if (offer.createdBy.equals(req.user.id)) {
-    throw new ApiError(403, "OFFER_RESPONSE_TURN_INVALID", "The other participant must respond to this offer.");
+    throw new ApiError(
+      403,
+      "OFFER_RESPONSE_TURN_INVALID",
+      "The other participant must respond to this offer.",
+    );
   }
   const { status } = req.validated.body;
   if (status === "declined") {
@@ -220,10 +371,18 @@ const decideOffer = async (req, res) => {
     offer.closedAt = new Date();
     await offer.save();
     await expireOffersForRequest(deliveryRequest.id);
-    const payload = { offer: serializeOffer(offer) };
-    emitToAccount(offer.createdBy, "offer.updated", payload);
-    emitToRequest(deliveryRequest.id, "offer.updated", payload);
-    return res.json({ success: true, data: payload });
+    const publicPayload = { offer: serializeOffer(offer) };
+    const creatorIsDriver = offer.driver.equals(offer.createdBy);
+    emitToAccount(offer.createdBy, "offer.updated", {
+      offer: serializeOffer(offer, creatorIsDriver),
+    });
+    emitToRequest(deliveryRequest.id, "offer.updated", publicPayload);
+    return res.json({
+      success: true,
+      data: {
+        offer: serializeOffer(offer, canViewCommission(req.user)),
+      },
+    });
   }
 
   const accepted = await Offer.findOneAndUpdate(
@@ -231,7 +390,12 @@ const decideOffer = async (req, res) => {
     { $set: { status: "accepted", closedAt: new Date() } },
     { returnDocument: "after" },
   );
-  if (!accepted) throw new ApiError(409, "OFFER_NOT_ACTIONABLE", "The offer changed before your response.");
+  if (!accepted)
+    throw new ApiError(
+      409,
+      "OFFER_NOT_ACTIONABLE",
+      "The offer changed before your response.",
+    );
 
   const requestClaim = await DeliveryRequest.updateOne(
     { _id: deliveryRequest.id, status: { $in: ["pending", "negotiating"] } },
@@ -242,7 +406,11 @@ const decideOffer = async (req, res) => {
       { _id: accepted.id, status: "accepted" },
       { $set: { status: "pending" }, $unset: { closedAt: 1 } },
     );
-    throw new ApiError(409, "REQUEST_NOT_AVAILABLE", "The delivery request is no longer available.");
+    throw new ApiError(
+      409,
+      "REQUEST_NOT_AVAILABLE",
+      "The delivery request is no longer available.",
+    );
   }
 
   try {
@@ -255,16 +423,41 @@ const decideOffer = async (req, res) => {
       arrivalRadiusMeters: Number(process.env.ARRIVAL_RADIUS_METERS || 500),
     });
     await Offer.updateMany(
-      { deliveryRequest: deliveryRequest.id, _id: { $ne: offer.id }, status: "pending" },
-      { $set: { status: "superseded", closedReason: "competing_offer", closedAt: new Date() } },
+      {
+        deliveryRequest: deliveryRequest.id,
+        _id: { $ne: offer.id },
+        status: "pending",
+      },
+      {
+        $set: {
+          status: "superseded",
+          closedReason: "competing_offer",
+          closedAt: new Date(),
+        },
+      },
     );
-    const data = { offer: serializeOffer(accepted), delivery: { id: delivery.id, status: delivery.status } };
-    emitToAccount(deliveryRequest.sender, "delivery.created", data);
-    emitToAccount(offer.driver, "delivery.created", data);
-    emitToRequest(deliveryRequest.id, "delivery.created", data);
-    return res.json({ success: true, data });
+    const deliveryData = { id: delivery.id, status: delivery.status };
+    const publicData = {
+      offer: serializeOffer(accepted),
+      delivery: deliveryData,
+    };
+    emitToAccount(deliveryRequest.sender, "delivery.created", publicData);
+    emitToAccount(offer.driver, "delivery.created", {
+      offer: serializeOffer(accepted, true),
+      delivery: deliveryData,
+    });
+    emitToRequest(deliveryRequest.id, "delivery.created", publicData);
+    return res.json({
+      success: true,
+      data: {
+        ...publicData,
+        offer: serializeOffer(accepted, canViewCommission(req.user)),
+      },
+    });
   } catch (error) {
-    const existingDelivery = await Delivery.exists({ request: deliveryRequest.id });
+    const existingDelivery = await Delivery.exists({
+      request: deliveryRequest.id,
+    });
     if (existingDelivery) {
       await Offer.updateOne(
         { _id: accepted.id },
@@ -298,6 +491,7 @@ module.exports = {
   decideOffer,
   expireOffersForRequest,
   getOffer,
+  getOfferPriceRange,
   listMyOffers,
   listRequestOffers,
 };

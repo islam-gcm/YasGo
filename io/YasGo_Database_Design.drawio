@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="yasgo-database-design" name="YasGo Database Design">
-        <mxGraphModel dx="259" dy="188" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2000" pageHeight="1300" math="0" shadow="0">
+        <mxGraphModel dx="986" dy="499" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2000" pageHeight="1300" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -10,8 +10,8 @@
                 <mxCell id="driverApplication" value="DriverApplication&#xa;----------------&#xa;driver ref User unique&#xa;vehicle ref Vehicle&#xa;licenceNumber&#xa;licenceIssuedAt&#xa;driverLicenseFile ref FileAsset&#xa;casierJudiciaireNumber&#xa;criminalRecordFile ref FileAsset&#xa;status: pending/approved/rejected&#xa;reviewedBy ref User&#xa;reviewedAt&#xa;decisionNote&#xa;index(status, createdAt)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1B102C;strokeColor=#DB5D96;fontColor=#FFFFFF;fontSize=14;spacing=12;arcSize=8;" parent="1" vertex="1">
                     <mxGeometry x="60" y="130" width="300" height="290" as="geometry"/>
                 </mxCell>
-                <mxCell id="vehicle" value="Vehicle&#xa;----------------&#xa;driver ref User&#xa;make&#xa;model&#xa;year&#xa;registrationNumber unique&#xa;capacityKg&#xa;capacityVolumeM3 optional&#xa;carteGriseNumber&#xa;registrationFile ref FileAsset&#xa;isActive&#xa;index(driver, isActive)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#161A2B;strokeColor=#E791D7;fontColor=#FFFFFF;fontSize=14;spacing=12;arcSize=8;" parent="1" vertex="1">
-                    <mxGeometry x="405" y="130" width="270" height="290" as="geometry"/>
+                <mxCell id="vehicle" value="Vehicle&#xa;----------------&#xa;driver ref User&#xa;make&#xa;model&#xa;year&#xa;registrationNumber unique&#xa;capacityKg&#xa;capacityVolumeM3 optional&#xa;hasRefrigeration Boolean default false&#xa;carteGriseNumber&#xa;registrationFile ref FileAsset&#xa;isActive&#xa;index(driver, isActive)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#161A2B;strokeColor=#E791D7;fontColor=#FFFFFF;fontSize=14;spacing=12;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="405" y="130" width="270" height="310" as="geometry"/>
                 </mxCell>
                 <mxCell id="user" value="User&#xa;----------------&#xa;fullName&#xa;email unique&#xa;passwordHash select:false&#xa;passwordChangedAt&#xa;passwordResetTokenHash select:false&#xa;passwordResetExpiresAt select:false&#xa;authVersion default 0&#xa;phone unique&#xa;role: user/driver/admin&#xa;avatarFile ref FileAsset optional&#xa;status: active/inactive/blocked&#xa;averageRating cache&#xa;completedDeliveries cache&#xa;createdAt / updatedAt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#120B1F;strokeColor=#743DD4;fontColor=#FFFFFF;fontSize=14;spacing=12;arcSize=8;" parent="1" vertex="1">
                     <mxGeometry x="730" y="130" width="270" height="290" as="geometry"/>
@@ -22,8 +22,8 @@
                 <mxCell id="audit" value="AuditLog&#xa;----------------&#xa;actor ref User&#xa;action&#xa;targetModel&#xa;targetId&#xa;changes&#xa;ip&#xa;userAgent&#xa;createdAt indexed" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#23152F;strokeColor=#F0B84B;fontColor=#FFFFFF;fontSize=14;spacing=12;arcSize=8;" parent="1" vertex="1">
                     <mxGeometry x="1370" y="150" width="250" height="230" as="geometry"/>
                 </mxCell>
-                <mxCell id="deliveryRequest" value="DeliveryRequest&#xa;----------------&#xa;sender ref User&#xa;pickup.wilaya ref Wilaya&#xa;pickup.address&#xa;pickup.location GeoJSON Point&#xa;destination.wilaya ref Wilaya&#xa;destination.address&#xa;destination.location GeoJSON Point&#xa;productDescription&#xa;category&#xa;weightKg / dimensions embedded&#xa;imageFile ref FileAsset optional&#xa;preferredDate&#xa;status: pending/negotiating/accepted/cancelled&#xa;index(pickup.location 2dsphere)&#xa;index(status, preferredDate)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1B102C;strokeColor=#DB5D96;fontColor=#FFFFFF;fontSize=14;spacing=12;arcSize=8;" parent="1" vertex="1">
-                    <mxGeometry x="60" y="510" width="320" height="390" as="geometry"/>
+                <mxCell id="deliveryRequest" value="DeliveryRequest&#xa;----------------&#xa;sender ref User&#xa;pickup.wilaya ref Wilaya&#xa;pickup.address&#xa;pickup.location GeoJSON Point&#xa;destination.wilaya ref Wilaya&#xa;destination.address&#xa;destination.location GeoJSON Point&#xa;productDescription&#xa;category&#xa;weightKg / dimensions embedded&#xa;requiresRefrigeration Boolean default false&#xa;imageFile ref FileAsset optional&#xa;preferredDate&#xa;status: pending/negotiating/accepted/cancelled&#xa;index(pickup.location 2dsphere)&#xa;index(status, preferredDate)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1B102C;strokeColor=#DB5D96;fontColor=#FFFFFF;fontSize=14;spacing=12;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="510" width="320" height="410" as="geometry"/>
                 </mxCell>
                 <mxCell id="driverTrip" value="DriverTrip&#xa;----------------&#xa;driver ref User&#xa;vehicle ref Vehicle&#xa;departure.wilaya ref Wilaya&#xa;departure.location GeoJSON Point&#xa;arrival.wilaya ref Wilaya optional&#xa;arrival.location GeoJSON Point optional&#xa;departureAt&#xa;shift: day/night&#xa;status: active/closed/cancelled&#xa;index(driver, status)&#xa;index(departure.location 2dsphere)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#101D33;strokeColor=#743DD4;fontColor=#FFFFFF;fontSize=14;spacing=12;arcSize=8;" parent="1" vertex="1">
                     <mxGeometry x="435" y="530" width="300" height="330" as="geometry"/>
@@ -122,6 +122,7 @@
                 <mxCell id="edge_audit_user" value="actor" style="endArrow=block;html=1;rounded=0;strokeColor=#F0B84B;fontColor=#000000;" parent="1" source="audit" target="user" edge="1">
                     <mxGeometry relative="1" as="geometry">
                         <Array as="points">
+                            <mxPoint x="1280" y="130"/>
                             <mxPoint x="1170" y="90"/>
                         </Array>
                     </mxGeometry>
@@ -142,6 +143,18 @@
                         <Array as="points">
                             <mxPoint x="585" y="460"/>
                             <mxPoint x="865" y="460"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="pushSubscription" value="PushSubscription&#xa;----------------&#xa;user ref User&#xa;endpoint unique&#xa;keys.p256dh&#xa;keys.auth&#xa;createdAt&#xa;index(user)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#101D33;strokeColor=#00AAFF;fontColor=#FFFFFF;fontSize=14;spacing=12;arcSize=8;" parent="1" vertex="1">
+                    <mxGeometry x="60" y="920" width="280" height="200" as="geometry"/>
+                </mxCell>
+                <mxCell id="edge_push_user" value="push subscriptions" style="endArrow=block;html=1;rounded=0;strokeColor=#00AAFF;fontColor=#000000;" parent="1" source="pushSubscription" target="user" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="200" y="900"/>
+                            <mxPoint x="865" y="900"/>
+                            <mxPoint x="865" y="440"/>
                         </Array>
                     </mxGeometry>
                 </mxCell>

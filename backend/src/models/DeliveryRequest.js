@@ -19,6 +19,7 @@ const deliveryRequestSchema = new mongoose.Schema(
     category: { type: String, required: true, trim: true, maxlength: 80 },
     weightKg: { type: Number, required: true, min: 0.1 },
     dimensions: { type: dimensionsSchema, required: true },
+    requiresRefrigeration: { type: Boolean, required: true, default: false },
     imageFile: { type: mongoose.Schema.Types.ObjectId, ref: "FileAsset" },
     preferredDate: { type: Date, required: true },
     status: {

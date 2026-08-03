@@ -9,6 +9,7 @@ const vehicleSchema = new mongoose.Schema(
     registrationNumber: { type: String, required: true, unique: true, trim: true, uppercase: true },
     capacityKg: { type: Number, required: true, min: 1 },
     capacityVolumeM3: { type: Number, min: 0.1 },
+    hasRefrigeration: { type: Boolean, required: true, default: false },
     carteGriseNumber: { type: String, required: true, trim: true, select: false },
     registrationFile: {
       type: mongoose.Schema.Types.ObjectId,

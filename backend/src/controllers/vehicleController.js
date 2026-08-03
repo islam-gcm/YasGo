@@ -12,6 +12,7 @@ const serializeVehicle = (vehicle) => ({
   registrationNumber: vehicle.registrationNumber,
   capacityKg: vehicle.capacityKg,
   capacityVolumeM3: vehicle.capacityVolumeM3 ?? null,
+  hasRefrigeration: vehicle.hasRefrigeration,
   isActive: vehicle.isActive,
   createdAt: vehicle.createdAt,
   updatedAt: vehicle.updatedAt,
@@ -28,6 +29,7 @@ const createVehicle = async (req, res) => {
     registrationNumber: input.registrationNumber,
     capacityKg: input.capacityKg,
     capacityVolumeM3: input.capacityVolumeM3,
+    hasRefrigeration: input.hasRefrigeration,
     carteGriseNumber: input.carteGriseNumber,
     registrationFile: input.vehicleRegistrationFileId,
   });
@@ -56,7 +58,7 @@ const updateVehicle = async (req, res) => {
     await findOwnedFile(req.user.id, input.vehicleRegistrationFileId, "vehicle_registration");
     vehicle.registrationFile = input.vehicleRegistrationFileId;
   }
-  const fieldMap = ["make", "model", "year", "registrationNumber", "capacityKg", "capacityVolumeM3", "carteGriseNumber"];
+  const fieldMap = ["make", "model", "year", "registrationNumber", "capacityKg", "capacityVolumeM3", "hasRefrigeration", "carteGriseNumber"];
   for (const field of fieldMap) if (input[field] !== undefined) vehicle[field] = input[field];
   await vehicle.save();
   res.json({ success: true, data: { vehicle: serializeVehicle(vehicle) } });

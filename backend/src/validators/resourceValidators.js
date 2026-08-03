@@ -17,6 +17,14 @@ const stop = z
     location: point,
   })
   .strict();
+const tripArea = z
+  .object({
+    wilayaCode: z.string().trim().min(1).max(2),
+    address: z.string().trim().min(2).max(300).optional(),
+    location: point.optional(),
+  })
+  .strict()
+  .transform(({ wilayaCode }) => ({ wilayaCode }));
 
 const vehicleFields = {
   make: z.string().trim().min(1).max(80),
@@ -25,6 +33,7 @@ const vehicleFields = {
   registrationNumber: z.string().trim().min(3).max(80),
   capacityKg: z.number().positive().max(100000),
   capacityVolumeM3: z.number().positive().max(1000).optional(),
+  hasRefrigeration: z.boolean().default(false),
   carteGriseNumber: z.string().trim().min(2).max(100),
   vehicleRegistrationFileId: objectId,
 };
@@ -38,11 +47,16 @@ const updateVehicleSchema = z
     registrationNumber: vehicleFields.registrationNumber.optional(),
     capacityKg: vehicleFields.capacityKg.optional(),
     capacityVolumeM3: vehicleFields.capacityVolumeM3,
+    hasRefrigeration: z.boolean().optional(),
     carteGriseNumber: vehicleFields.carteGriseNumber.optional(),
-    vehicleRegistrationFileId: vehicleFields.vehicleRegistrationFileId.optional(),
+    vehicleRegistrationFileId:
+      vehicleFields.vehicleRegistrationFileId.optional(),
   })
   .strict()
-  .refine((value) => Object.keys(value).length > 0, "At least one field is required.");
+  .refine(
+    (value) => Object.keys(value).length > 0,
+    "At least one field is required.",
+  );
 
 const driverApplicationSchema = z
   .object({
@@ -63,6 +77,12 @@ const dimensions = z
   })
   .strict();
 
+const currentOrFutureDate = (message) =>
+  z.coerce.date().refine(
+    (value) => value.getTime() >= Math.floor(Date.now() / 60000) * 60000,
+    message,
+  );
+
 const deliveryRequestFields = {
   pickup: stop,
   destination: stop,
@@ -70,8 +90,9 @@ const deliveryRequestFields = {
   category: z.string().trim().min(2).max(80),
   weightKg: z.number().positive().max(100000),
   dimensions,
+  requiresRefrigeration: z.boolean().default(false),
   imageFileId: objectId.optional(),
-  preferredDate: z.coerce.date(),
+  preferredDate: currentOrFutureDate("Pickup time cannot be in the past."),
 };
 
 const deliveryRequestSchema = z.object(deliveryRequestFields).strict();
@@ -83,35 +104,54 @@ const updateDeliveryRequestSchema = z
     category: deliveryRequestFields.category.optional(),
     weightKg: deliveryRequestFields.weightKg.optional(),
     dimensions: dimensions.optional(),
+    requiresRefrigeration: z.boolean().optional(),
     imageFileId: objectId.nullable().optional(),
-    preferredDate: z.coerce.date().optional(),
+    preferredDate: currentOrFutureDate(
+      "Pickup time cannot be in the past.",
+    ).optional(),
   })
   .strict()
-  .refine((value) => Object.keys(value).length > 0, "At least one field is required.");
+  .refine(
+    (value) => Object.keys(value).length > 0,
+    "At least one field is required.",
+  );
 
 const tripSchema = z
   .object({
     vehicleId: objectId,
-    departure: stop,
-    arrival: stop.optional(),
-    departureAt: z.coerce.date(),
+    departure: tripArea,
+    arrival: tripArea.optional(),
+    departureAt: currentOrFutureDate(
+      "Departure time cannot be in the past.",
+    ),
     shift: z.enum(["day", "night"]),
   })
   .strict();
 
 const updateTripSchema = z
   .object({
-    departure: stop.optional(),
-    arrival: stop.nullable().optional(),
-    departureAt: z.coerce.date().optional(),
+    departure: tripArea.optional(),
+    arrival: tripArea.nullable().optional(),
+    departureAt: currentOrFutureDate(
+      "Departure time cannot be in the past.",
+    ).optional(),
     shift: z.enum(["day", "night"]).optional(),
   })
   .strict()
-  .refine((value) => Object.keys(value).length > 0, "At least one field is required.");
+  .refine(
+    (value) => Object.keys(value).length > 0,
+    "At least one field is required.",
+  );
 
-const priceEstimateSchema = z.object({ requestId: objectId, tripId: objectId }).strict();
-const initialOfferSchema = z.object({ tripId: objectId, amountDA: z.number().int().positive() }).strict();
-const counterofferSchema = z.object({ amountDA: z.number().int().positive() }).strict();
+const priceEstimateSchema = z
+  .object({ requestId: objectId, tripId: objectId })
+  .strict();
+const initialOfferSchema = z
+  .object({ tripId: objectId, amountDA: z.number().int().positive() })
+  .strict();
+const counterofferSchema = z
+  .object({ amountDA: z.number().int().positive() })
+  .strict();
 const offerDecisionSchema = z
   .object({
     status: z.enum(["accepted", "declined"]),
@@ -119,7 +159,15 @@ const offerDecisionSchema = z
   })
   .strict();
 const deliveryStatusSchema = z
-  .object({ status: z.enum(["picked_up", "in_transit", "arrived", "delivered", "cancelled"]) })
+  .object({
+    status: z.enum([
+      "picked_up",
+      "in_transit",
+      "arrived",
+      "delivered",
+      "cancelled",
+    ]),
+  })
   .strict();
 const locationUpdateSchema = z
   .object({
@@ -129,13 +177,40 @@ const locationUpdateSchema = z
   })
   .strict();
 const reviewSchema = z
-  .object({ rating: z.number().int().min(1).max(5), comment: z.string().trim().max(1000).optional() })
+  .object({
+    rating: z.number().int().min(1).max(5),
+    comment: z.string().trim().max(1000).optional(),
+  })
   .strict();
 const applicationDecisionSchema = z
-  .object({ status: z.enum(["approved", "rejected"]), decisionNote: z.string().trim().min(2).max(1000) })
-  .strict();
+  .object({
+    status: z.enum(["approved", "changes_requested", "rejected"]),
+    decisionNote: z.string().trim().min(2).max(1000),
+    requestedDocuments: z
+      .array(
+        z.enum(["driver_license", "criminal_record", "vehicle_registration"]),
+      )
+      .max(3)
+      .optional(),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (
+      value.status === "changes_requested" &&
+      !value.requestedDocuments?.length
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["requestedDocuments"],
+        message: "Select at least one document that needs a clearer upload.",
+      });
+    }
+  });
 const accountStatusSchema = z
-  .object({ status: z.enum(["active", "inactive", "blocked"]), reason: z.string().trim().min(2).max(500) })
+  .object({
+    status: z.enum(["active", "inactive", "blocked"]),
+    reason: z.string().trim().min(2).max(500),
+  })
   .strict();
 
 module.exports = {

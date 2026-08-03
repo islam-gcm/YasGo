@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { geoPointSchema } = require("./sharedSchemas");
 
 const userSchema = new mongoose.Schema(
   {
@@ -57,6 +58,13 @@ const userSchema = new mongoose.Schema(
       default: "active",
       index: true,
     },
+    isOnline: {
+      type: Boolean,
+      default: false,
+    },
+    availabilityChangedAt: Date,
+    lastKnownLocation: { type: geoPointSchema },
+    lastLocationAt: Date,
     averageRating: {
       type: Number,
       default: 0,

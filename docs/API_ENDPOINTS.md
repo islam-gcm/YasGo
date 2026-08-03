@@ -138,6 +138,7 @@ The first value is longitude and the second is latitude.
 | Create delivery requests | No | Yes | No | No | No |
 | Manage own vehicles | No | No | Yes | Yes | No |
 | Submit driver application | No | No | Yes | No | No |
+| Change online/offline availability | No | No | No | Yes | No |
 | Publish driver trips | No | No | No | Yes | No |
 | Send initial offer | No | No | No | Yes | No |
 | Counteroffer | No | Yes | No | Yes | No |
@@ -152,6 +153,14 @@ The first value is longitude and the second is latitude.
 An unapproved driver can manage their own profile, vehicle, and application, but cannot publish trips or send offers.
 
 ## 3. Endpoint summary
+
+### Push notifications
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/push/vapid-public-key` | Public | Get the VAPID public key for push registration. |
+| `POST` | `/push/subscribe` | Authenticated | Save a push subscription for the current account. |
+| `DELETE` | `/push/subscribe` | Authenticated | Remove a push subscription. |
 
 ### Authentication and account
 
@@ -188,6 +197,7 @@ An unapproved driver can manage their own profile, vehicle, and application, but
 | `POST` | `/driver-applications` | Driver | Submit a driver application. |
 | `GET` | `/driver-applications/me` | Driver | View the current application. |
 | `PATCH` | `/driver-applications/me` | Driver | Correct and resubmit an application. |
+| `PATCH` | `/drivers/me/availability` | Approved driver | Go online or offline. |
 
 ### Wilayas
 
@@ -226,6 +236,7 @@ An unapproved driver can manage their own profile, vehicle, and application, but
 | `GET` | `/delivery-requests/:requestId/offers` | Participants or admin | View negotiation history. |
 | `GET` | `/offers/me` | User or approved driver | List negotiations involving the current account. |
 | `GET` | `/offers/:offerId` | Participants or admin | View one offer. |
+| `GET` | `/offers/:offerId/price-range` | Offer participants | Read the current slider range for an actionable offer. |
 | `POST` | `/offers/:offerId/counteroffers` | Other participant | Create a counteroffer. |
 | `PATCH` | `/offers/:offerId` | Other participant | Accept or decline an offer. |
 
@@ -235,7 +246,7 @@ An unapproved driver can manage their own profile, vehicle, and application, but
 |---|---|---|---|
 | `GET` | `/deliveries/me` | User or driver | List deliveries involving the current account. |
 | `GET` | `/deliveries/:deliveryId` | Participants or admin | View one delivery. |
-| `PATCH` | `/deliveries/:deliveryId` | Assigned driver | Advance or cancel delivery status. |
+| `PATCH` | `/deliveries/:deliveryId` | Assigned driver | Advance delivery status (cancel before pickup only). |
 | `POST` | `/deliveries/:deliveryId/location-updates` | Assigned driver | Publish a tracking coordinate. |
 | `GET` | `/deliveries/:deliveryId/location-updates/latest` | Participants or admin | Get the latest position. |
 | `GET` | `/deliveries/:deliveryId/location-updates` | Participants or admin | Get paginated tracking history. |
@@ -399,6 +410,8 @@ Response: `200 OK`.
       "role": "driver",
       "status": "active",
       "driverApprovalStatus": "approved",
+      "isOnline": true,
+      "availabilityChangedAt": "2026-07-15T12:20:00.000Z",
       "averageRating": 4.7,
       "completedDeliveries": 18,
       "createdAt": "2026-07-01T10:00:00.000Z",
@@ -408,7 +421,7 @@ Response: `200 OK`.
 }
 ```
 
-For a normal user, `driverApprovalStatus` is `null`. The response never contains `passwordHash`, password-reset fields, authentication tokens, driver document numbers, or private document files.
+For a normal user, `driverApprovalStatus`, `isOnline`, and `availabilityChangedAt` are `null`. The response never contains `passwordHash`, password-reset fields, authentication tokens, driver document numbers, or private document files.
 
 ### Update the current account
 
@@ -537,7 +550,8 @@ Response:
         "make": "Renault",
         "model": "Master",
         "year": 2021,
-        "capacityKg": 1200
+        "capacityKg": 1200,
+        "hasRefrigeration": true
       }
     }
   }
@@ -625,6 +639,7 @@ Request:
   "registrationNumber": "00123-116-16",
   "capacityKg": 1200,
   "capacityVolumeM3": 10.5,
+  "hasRefrigeration": true,
   "carteGriseNumber": "CG-EXAMPLE-001",
   "vehicleRegistrationFileId": "66b100000000000000000003"
 }
@@ -635,6 +650,7 @@ Rules:
 - Capacity must be positive.
 - Vehicle year cannot be in the future.
 - Registration number must be unique.
+- `hasRefrigeration` records whether the vehicle has working refrigeration equipment. It defaults to `false` when omitted.
 - The vehicle-registration file must belong to the driver and have purpose `vehicle_registration`.
 - Carte grise information is never returned in a public profile.
 
@@ -776,10 +792,13 @@ Request:
     "widthCm": 80,
     "heightCm": 100
   },
+  "requiresRefrigeration": true,
   "imageFileId": "66b100000000000000000004",
   "preferredDate": "2026-07-18T08:00:00.000Z"
 }
 ```
+
+`requiresRefrigeration` defaults to `false`. When it is `true`, only trips using refrigerated vehicles can match the request or calculate a price for it.
 
 Response: `201 Created` with status `pending`.
 
@@ -832,6 +851,61 @@ Once a request has an accepted offer and a Delivery exists, this endpoint return
 
 ## 9. Driver trip, matching, and pricing endpoints
 
+### Change driver availability
+
+```http
+PATCH /api/v1/drivers/me/availability
+```
+
+Access: Active, approved driver.
+
+Request:
+
+```json
+{
+  "isOnline": true,
+  "location": {
+    "type": "Point",
+    "coordinates": [3.0588, 36.7538]
+  }
+}
+```
+
+`isOnline` is required and must be a boolean. When going online, the client may
+send a current GeoJSON point for nearby-match ranking. The point is temporary,
+is never returned in the public account payload, and is cleared when the driver
+goes offline. Repeating the current value is safe. When the value changes, the
+server records `availabilityChangedAt`.
+
+Response: `200 OK`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "account": {
+      "id": "66a100000000000000000001",
+      "role": "driver",
+      "status": "active",
+      "driverApprovalStatus": "approved",
+      "isOnline": true,
+      "availabilityChangedAt": "2026-07-27T10:30:00.000Z"
+    }
+  }
+}
+```
+
+The mobile web client requires geolocation permission before enabling the
+online control. Going online is immediate and shows a loader while this request
+is pending. Going offline first opens a confirmation with **Confirm** and
+**Go back online** actions. A blocked or unapproved driver cannot use the
+control.
+
+Availability controls discovery, not an active delivery: an offline driver
+keeps access to active deliveries but stops receiving new matching-request
+notifications. The matching endpoint returns `409 DRIVER_OFFLINE` while the
+driver is offline.
+
 ### Publish a driver trip
 
 ```http
@@ -846,27 +920,24 @@ Request:
 {
   "vehicleId": "66a200000000000000000001",
   "departure": {
-    "wilayaCode": "16",
-    "address": "Alger Centre",
-    "location": {
-      "type": "Point",
-      "coordinates": [3.0588, 36.7538]
-    }
+    "wilayaCode": "16"
   },
   "arrival": {
-    "wilayaCode": "31",
-    "address": "Oran Centre",
-    "location": {
-      "type": "Point",
-      "coordinates": [-0.6417, 35.6971]
-    }
+    "wilayaCode": "31"
   },
   "departureAt": "2026-07-18T08:00:00.000Z",
   "shift": "day"
 }
 ```
 
-`arrival` is optional. The selected vehicle must be active and belong to the authenticated driver.
+`arrival` is optional. Drivers select service areas rather than exact addresses;
+the server derives each area's canonical label and coordinates from the active
+wilaya catalogue. The departure time may be the current minute or a future
+minute. The selected vehicle must be active and belong to the authenticated
+driver.
+For rolling deployments, legacy trip clients may still include `address` and
+`location` inside an area. Those values are accepted temporarily but ignored;
+the server always stores canonical wilaya data.
 
 ### View matching requests
 
@@ -874,9 +945,27 @@ Request:
 GET /api/v1/driver-trips/:tripId/matches?page=1&limit=20
 ```
 
-Access: Trip owner.
+Access: Online trip owner.
 
-The results are sorted from nearest pickup to furthest pickup. When the trip has an arrival, destination compatibility is also considered.
+Results are limited to pickups in the trip's starting wilaya and sorted by
+approximate distance from that wilaya's centre. When the trip has an arrival,
+destination compatibility is also considered. A request requiring refrigeration
+is returned only when the trip's vehicle has refrigeration equipment. Requests
+scheduled before the trip departure are excluded.
+
+If the driver is offline, the endpoint returns:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "DRIVER_OFFLINE",
+    "message": "Go online before receiving delivery requests."
+  }
+}
+```
+
+The mobile driver workspace calls this endpoint automatically for every active trip. It combines and deduplicates the results into an Uber-inspired incoming-request radar, refreshes immediately after `request.match.created` or `request.cancelled`, and uses a 15-second poll only as recovery. The endpoint remains available for explicitly browsing one trip. For an open-destination trip, requests may have any destination and are ranked by distance from the driver's departure.
 
 Response item:
 
@@ -888,6 +977,7 @@ Response item:
   "pickupDistanceKm": 3.4,
   "tripDistanceKm": 414,
   "weightKg": 200,
+  "requiresRefrigeration": true,
   "preferredDate": "2026-07-18T08:00:00.000Z"
 }
 ```
@@ -913,9 +1003,13 @@ The server calculates the estimate using:
 
 - Vehicle capacity.
 - Vehicle year.
-- Vehicle make.
 - Trip distance in kilometres.
 - Day or night shift.
+- Refrigeration requirement. A cold-chain request uses a `1.15` factor.
+
+If refrigeration is required but the selected trip uses a non-refrigerated vehicle, the API returns `409 REFRIGERATED_VEHICLE_REQUIRED`.
+
+The frontend presents `minimum` and `maximum` as one bounded price slider. The driver can drag it or use the `−` and `+` buttons in 100 DA steps. The selected total and its 80% driver / 20% YasGo split update immediately; the backend still validates the final value as the source of truth.
 
 Response:
 
@@ -930,9 +1024,11 @@ Response:
       "factors": {
         "distanceKm": 414,
         "shift": "day",
-        "vehicleMake": "Renault",
         "vehicleYear": 2021,
-        "capacityKg": 1200
+        "capacityKg": 1200,
+        "requiresRefrigeration": true,
+        "vehicleHasRefrigeration": true,
+        "refrigerationFactor": 1.15
       }
     }
   }
@@ -983,6 +1079,31 @@ Response: `201 Created`.
       "yasgoTakeDA": 1600,
       "status": "pending",
       "expiresAt": "2026-07-16T10:00:00.000Z"
+    }
+  }
+}
+```
+
+### Read the permitted offer range
+
+```http
+GET /api/v1/offers/:offerId/price-range
+```
+
+Access: The sender or assigned driver who is part of the offer.
+
+The response is the same server-calculated range used when validating the
+initial offer and counteroffers. It is safe for customers because it contains
+only the total price range; commission split fields are never returned here.
+
+```json
+{
+  "success": true,
+  "data": {
+    "priceRange": {
+      "currency": "DA",
+      "minimum": 7000,
+      "maximum": 9000
     }
   }
 }
@@ -1121,11 +1242,13 @@ Allowed transitions:
 | Current status | Allowed next status |
 |---|---|
 | `accepted` | `picked_up`, `cancelled` |
-| `picked_up` | `in_transit`, `cancelled` |
-| `in_transit` | `arrived`, `cancelled` |
-| `arrived` | `delivered`, `cancelled` |
+| `picked_up` | `in_transit` |
+| `in_transit` | `arrived` |
+| `arrived` | `delivered` |
 | `delivered` | None |
 | `cancelled` | None |
+
+Cancellation is only permitted before pickup. Once goods are picked up, the delivery must proceed through the remaining statuses to completion.
 
 The server rejects skipped transitions such as `accepted` directly to `arrived` or `delivered`.
 
@@ -1153,6 +1276,12 @@ Request:
 ```
 
 Tracking updates are accepted only while the delivery is `picked_up` or `in_transit`.
+
+The mobile web client displays tracking with Leaflet and OpenStreetMap tiles. It draws pickup and destination markers, a pulsing live-driver radar marker, the GPS-accuracy circle, and the configured circular arrival geofence.
+
+The assigned driver's client starts `watchPosition` automatically for `picked_up` and `in_transit` deliveries. It sends the first point immediately, meaningful movement after at least 5 seconds and 15 metres, and a stationary heartbeat every 15 seconds. There is no manual location-update action. Participants receive each accepted point through `delivery.location.updated`; a 15-second `latest` request is a recovery fallback only. Map rendering is a frontend concern; authorization and arrival eligibility remain server-controlled.
+
+Because mobile browsers can suspend background work, guaranteed tracking with the screen locked is outside the web MVP and would require a native background-location capability.
 
 ### Get the latest location
 
@@ -1403,7 +1532,75 @@ accepted | picked_up | in_transit | arrived | delivered | cancelled
 active | inactive | blocked
 ```
 
-## 15. Real-time connection and events
+## 15. Push notification endpoints
+
+Push notifications allow a driver who has chosen to remain online to receive
+alerts about new matching delivery requests even when the browser tab is
+closed. A driver whose availability is offline does not receive new-request
+push notifications.
+
+### Get the VAPID public key
+
+```http
+GET /api/v1/push/vapid-public-key
+```
+
+Access: Public.
+
+Response: `200 OK`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "vapidPublicKey": "BEl62iUYgUivxIkv69yViEuiBIa-..."
+  }
+}
+```
+
+Returns `503` if VAPID keys are not configured on the server.
+
+### Save a push subscription
+
+```http
+POST /api/v1/push/subscribe
+```
+
+Access: Authenticated.
+
+Request:
+
+```json
+{
+  "endpoint": "https://fcm.googleapis.com/fcm/send/...",
+  "keys": {
+    "p256dh": "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_...",
+    "auth": "tBHItJI5svbpC7v..."
+  }
+}
+```
+
+Response: `201 Created`.
+
+If the same endpoint already exists, it is updated with the current user.
+
+### Remove a push subscription
+
+```http
+DELETE /api/v1/push/subscribe
+```
+
+Access: Authenticated.
+
+Request body contains the same `endpoint` and `keys` fields.
+
+Response: `204 No Content`.
+
+### When are push notifications sent?
+
+When a user creates a delivery request, the server first checks active trips for vehicle capacity and refrigeration compatibility. A fixed-route trip must match the request destination. A trip without an arrival is deliberately open-destination and matches requests that start in its departure wilaya. Each matching driver receives an in-app `request.match.created` event and, when configured, a Web Push notification containing the request summary.
+
+## 16. Real-time connection and events
 
 REST endpoints create or update the data. A real-time channel informs the frontend immediately.
 
@@ -1446,12 +1643,13 @@ After reconnection, the account room is restored automatically. The client must 
 | `offer.countered` | Other participant | A counteroffer was created. |
 | `offer.updated` | Both participants | An offer was accepted, declined, superseded, or expired. |
 | `offer.expired` | Both participants | The current actionable offer expired. |
+| `request.match.created` | Matching drivers | A new request matches a fixed or open-destination active trip. |
 | `request.cancelled` | Negotiating drivers | The request owner cancelled the request. |
 | `delivery.created` | Both participants | Negotiation produced a delivery. |
 | `delivery.status.updated` | Both participants | Pickup, transit, delivery, or cancellation status changed. |
 | `delivery.location.updated` | Participating user | Driver location changed. |
 | `delivery.arrival-eligibility.updated` | Assigned driver | The Arrived button became enabled or disabled. |
 | `review.created` | Reviewed account | A review was submitted. |
+| `request.match` | Matching drivers (Web Push payload type) | Offline notification for a new compatible request. |
 
 Event payloads contain the resource ID and the minimal changed fields. The frontend obtains full current state from the corresponding REST endpoint when necessary. The server may also emit `subscription.error` when a subscription becomes invalid because the account is blocked or no longer participates in the resource.
-
