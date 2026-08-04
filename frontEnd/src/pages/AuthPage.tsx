@@ -14,7 +14,12 @@ import { FormEvent, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { RouteArt } from "../components/RouteArt";
 import { Button, Field, Page, useToast } from "../components/ui";
-import { ApiError } from "../lib/api";
+import {
+  apiErrorMessage,
+  apiFieldErrors,
+  clearFieldError,
+  type FieldErrors,
+} from "../lib/api";
 import { useAuth } from "../state/AuthContext";
 
 export default function AuthPage({ mode }: { mode: "login" | "register" }) {
@@ -33,11 +38,16 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+
+  const clearError = (field: string) =>
+    setFieldErrors((current) => clearFieldError(current, field));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setFieldErrors({});
     const data = new FormData(event.currentTarget);
     try {
       if (mode === "login")
@@ -60,9 +70,11 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
       );
       navigate("/app", { replace: true });
     } catch (cause) {
-      setError(
-        cause instanceof ApiError ? cause.message : "Something went wrong.",
-      );
+      const nextFieldErrors = apiFieldErrors(cause);
+      setFieldErrors(nextFieldErrors);
+      if (!Object.keys(nextFieldErrors).length) {
+        setError(apiErrorMessage(cause, "Something went wrong."));
+      }
     } finally {
       setBusy(false);
     }
@@ -134,7 +146,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
           <form onSubmit={submit}>
             {mode === "register" && (
               <>
-                <Field label="Full name">
+                <Field label="Full name" error={fieldErrors.fullName}>
                   <div className="input-wrap">
                     <UserRound />
                     <input
@@ -143,12 +155,15 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
                       placeholder="Your full name"
                       minLength={2}
                       required
+                      aria-invalid={Boolean(fieldErrors.fullName)}
+                      onChange={() => clearError("fullName")}
                     />
                   </div>
                 </Field>
                 <Field
                   label="Mobile number"
                   hint="Use the Algerian +213 format"
+                  error={fieldErrors.phone}
                 >
                   <div className="input-wrap">
                     <Phone />
@@ -158,12 +173,14 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
                       placeholder="+213 5/6/7..."
                       pattern="\+213[5-7][0-9]{8}"
                       required
+                      aria-invalid={Boolean(fieldErrors.phone)}
+                      onChange={() => clearError("phone")}
                     />
                   </div>
                 </Field>
               </>
             )}
-            <Field label="Email address">
+            <Field label="Email address" error={fieldErrors.email}>
               <div className="input-wrap">
                 <Mail />
                 <input
@@ -172,12 +189,15 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
                   autoComplete="email"
                   placeholder="you@example.com"
                   required
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  onChange={() => clearError("email")}
                 />
               </div>
             </Field>
             <Field
               label="Password"
               hint={mode === "register" ? "At least 8 characters" : undefined}
+              error={fieldErrors.password}
             >
               <div className="input-wrap">
                 <LockKeyhole />
@@ -190,6 +210,8 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
                   placeholder="••••••••"
                   minLength={mode === "register" ? 8 : 1}
                   required
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  onChange={() => clearError("password")}
                 />
                 <button
                   type="button"

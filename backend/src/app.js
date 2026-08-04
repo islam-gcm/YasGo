@@ -20,6 +20,7 @@ const { routingRouter } = require("./routes/routingRoutes");
 const { uploadRouter } = require("./routes/uploadRoutes");
 const { vehicleRouter } = require("./routes/vehicleRoutes");
 const { wilayaRouter } = require("./routes/wilayaRoutes");
+const { clientOriginMiddleware } = require("./config/clientOrigins");
 
 const createApp = () => {
   const app = express();
@@ -29,7 +30,7 @@ const createApp = () => {
   app.use(helmet());
   app.use(
     cors({
-      origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+      origin: clientOriginMiddleware,
       credentials: true,
     }),
   );

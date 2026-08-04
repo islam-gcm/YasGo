@@ -24,7 +24,13 @@ import {
   useToast,
 } from "../components/ui";
 import { useApiData } from "../hooks/useApiData";
-import { api, ApiError } from "../lib/api";
+import {
+  api,
+  ApiError,
+  apiFieldErrors,
+  clearFieldError,
+  type FieldErrors,
+} from "../lib/api";
 import { idOf, listFrom, locationLabel, money, shortDate } from "../lib/format";
 import type { Trip, Vehicle, Wilaya } from "../types";
 import { useNegotiation } from "../components/NegotiationWorkspace";
@@ -80,6 +86,7 @@ export default function TripsPage() {
   const wilayas = useApiData<Wilaya[]>("/wilayas", []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [tripDraft, setTripDraft] = useState(emptyTripDraft);
   const [minimumDepartureTime, setMinimumDepartureTime] = useState(
     localDateTimeValue,
@@ -156,6 +163,7 @@ export default function TripsPage() {
   const closeTripModal = () => {
     setParams({});
     setError("");
+    setFieldErrors({});
     setTripDraft({
       ...emptyTripDraft(),
       vehicleId:
@@ -171,11 +179,14 @@ export default function TripsPage() {
       Number.isNaN(selectedDate.getTime()) ||
       selectedDate.getTime() < currentMinute.getTime()
     ) {
-      setError("Choose the current time or a future departure time.");
+      setFieldErrors({
+        departureAt: "Choose the current time or a future departure time.",
+      });
       return;
     }
     setBusy(true);
     setError("");
+    setFieldErrors({});
     try {
       await api.post("/driver-trips", {
         vehicleId: tripDraft.vehicleId,
@@ -190,11 +201,13 @@ export default function TripsPage() {
       closeTripModal();
       trips.reload();
     } catch (cause) {
-      setError(
-        cause instanceof ApiError
-          ? cause.details?.[0]?.message || cause.message
-          : "Unable to publish trip.",
-      );
+      const nextFieldErrors = apiFieldErrors(cause, {
+        "departure.wilayaCode": "departureCode",
+        "arrival.wilayaCode": "arrivalCode",
+      });
+      setFieldErrors(nextFieldErrors);
+      if (!Object.keys(nextFieldErrors).length)
+        setError(cause instanceof ApiError ? cause.message : "Unable to publish trip.");
     } finally {
       setBusy(false);
     }
@@ -388,6 +401,7 @@ export default function TripsPage() {
           </p>
           <Field
             label="Vehicle"
+            error={fieldErrors.vehicleId}
             hint={
               activeVehicles.length
                 ? "Only approved, active vehicles are available."
@@ -397,12 +411,14 @@ export default function TripsPage() {
             <select
               name="vehicleId"
               value={tripDraft.vehicleId}
-              onChange={(event) =>
+              onChange={(event) => {
                 setTripDraft((current) => ({
                   ...current,
                   vehicleId: event.target.value,
-                }))
-              }
+                }));
+                setFieldErrors((current) => clearFieldError(current, "vehicleId"));
+              }}
+              aria-invalid={Boolean(fieldErrors.vehicleId)}
               required
             >
               <option value="">Choose an active vehicle</option>
@@ -417,16 +433,19 @@ export default function TripsPage() {
             <Field
               label="Starting area"
               hint="The wilaya where you are ready to collect a load."
+              error={fieldErrors.departureCode}
             >
               <select
                 name="departureCode"
                 value={tripDraft.departureCode}
-                onChange={(event) =>
+                onChange={(event) => {
                   setTripDraft((current) => ({
                     ...current,
                     departureCode: event.target.value,
-                  }))
-                }
+                  }));
+                  setFieldErrors((current) => clearFieldError(current, "departureCode"));
+                }}
+                aria-invalid={Boolean(fieldErrors.departureCode)}
                 required
               >
                 <option value="">Choose a wilaya</option>
@@ -440,6 +459,7 @@ export default function TripsPage() {
             <Field
               label="Destination area (optional)"
               hint="Leave open to see compatible loads to any wilaya."
+              error={fieldErrors.arrivalCode}
             >
               <select
                 name="arrivalCode"
@@ -461,18 +481,20 @@ export default function TripsPage() {
             </Field>
           </div>
           <div className="inline-fields">
-            <Field label="Departure time">
+            <Field label="Departure time" error={fieldErrors.departureAt}>
               <input
                 name="departureAt"
                 type="datetime-local"
                 min={minimumDepartureTime}
                 value={tripDraft.departureAt}
-                onChange={(event) =>
+                onChange={(event) => {
                   setTripDraft((current) => ({
                     ...current,
                     departureAt: event.target.value,
-                  }))
-                }
+                  }));
+                  setFieldErrors((current) => clearFieldError(current, "departureAt"));
+                }}
+                aria-invalid={Boolean(fieldErrors.departureAt)}
                 required
               />
               <button
@@ -490,7 +512,7 @@ export default function TripsPage() {
                 Use now
               </button>
             </Field>
-            <Field label="Shift">
+            <Field label="Shift" error={fieldErrors.shift}>
               <select
                 name="shift"
                 value={tripDraft.shift}

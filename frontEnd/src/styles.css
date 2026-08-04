@@ -1186,6 +1186,26 @@ input:disabled {
   place-items: center;
   padding: 28px;
 }
+
+.error-page {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.error-page img {
+  width: min(220px, 60vw);
+  margin-bottom: 1rem;
+}
+
+.error-page p {
+  max-width: 34rem;
+  color: var(--ink-muted);
+}
 .simple-auth > img {
   position: absolute;
   left: 40px;

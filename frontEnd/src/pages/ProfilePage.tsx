@@ -29,7 +29,14 @@ import {
 } from "../components/ui";
 import { AvatarContent, AvatarEditor } from "../components/Avatar";
 import { useApiData } from "../hooks/useApiData";
-import { api, ApiError, apiErrorMessage } from "../lib/api";
+import {
+  api,
+  ApiError,
+  apiErrorMessage,
+  apiFieldErrors,
+  clearFieldError,
+  type FieldErrors,
+} from "../lib/api";
 import { idOf } from "../lib/format";
 import { useAuth } from "../state/AuthContext";
 import type {
@@ -66,6 +73,8 @@ export default function ProfilePage() {
   const [appModal, setAppModal] = useState(false);
   const [guidedSetup, setGuidedSetup] = useState(false);
   const [vehicleErrors, setVehicleErrors] = useState<Record<string, string>>({});
+  const [profileErrors, setProfileErrors] = useState<FieldErrors>({});
+  const [passwordErrors, setPasswordErrors] = useState<FieldErrors>({});
   const [applicationStep, setApplicationStep] = useState<"details" | "review">(
     "details",
   );
@@ -126,6 +135,7 @@ export default function ProfilePage() {
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
+    setPasswordErrors({});
     const data = new FormData(event.currentTarget);
     try {
       await api.patch("/auth/me/password", {
@@ -135,12 +145,10 @@ export default function ProfilePage() {
       toast("Password changed. Please sign in again.");
       await logout();
     } catch (cause) {
-      toast(
-        cause instanceof ApiError
-          ? cause.message
-          : "Unable to change password.",
-        "error",
-      );
+      const nextErrors = apiFieldErrors(cause);
+      setPasswordErrors(nextErrors);
+      if (!Object.keys(nextErrors).length)
+        toast(apiErrorMessage(cause, "Unable to change password."), "error");
     } finally {
       setBusy(false);
     }
@@ -211,6 +219,7 @@ export default function ProfilePage() {
   async function update(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
+    setProfileErrors({});
     const data = new FormData(event.currentTarget);
     try {
       const res = await api.patch<{ account: Account }>("/auth/me", {
@@ -220,10 +229,10 @@ export default function ProfilePage() {
       updateAccount(res.data.account);
       toast("Profile updated.");
     } catch (cause) {
-      toast(
-        cause instanceof ApiError ? cause.message : "Unable to update profile.",
-        "error",
-      );
+      const nextErrors = apiFieldErrors(cause);
+      setProfileErrors(nextErrors);
+      if (!Object.keys(nextErrors).length)
+        toast(apiErrorMessage(cause, "Unable to update profile."), "error");
     } finally {
       setBusy(false);
     }
@@ -441,19 +450,31 @@ export default function ProfilePage() {
               </div>
             </div>
             <form onSubmit={update}>
-              <Field label="Full name">
+              <Field label="Full name" error={profileErrors.fullName}>
                 <input
                   name="fullName"
                   defaultValue={account?.fullName}
                   required
+                  aria-invalid={Boolean(profileErrors.fullName)}
+                  onChange={() =>
+                    setProfileErrors((current) =>
+                      clearFieldError(current, "fullName"),
+                    )
+                  }
                 />
               </Field>
-              <Field label="Algerian mobile">
+              <Field label="Algerian mobile" error={profileErrors.phone}>
                 <input
                   name="phone"
                   defaultValue={account?.phone}
                   pattern="\+213[5-7][0-9]{8}"
                   required
+                  aria-invalid={Boolean(profileErrors.phone)}
+                  onChange={() =>
+                    setProfileErrors((current) =>
+                      clearFieldError(current, "phone"),
+                    )
+                  }
                 />
               </Field>
               <Field label="Email">
@@ -548,7 +569,12 @@ export default function ProfilePage() {
             </Card>
           )}
           <Card className="settings-card security-card">
-            <button onClick={() => setPasswordModal(true)}>
+            <button
+              onClick={() => {
+                setPasswordErrors({});
+                setPasswordModal(true);
+              }}
+            >
               <span>
                 <KeyRound />
               </span>
@@ -898,15 +924,44 @@ export default function ProfilePage() {
       <Modal
         open={passwordModal}
         title="Change password"
-        onClose={() => setPasswordModal(false)}
+        onClose={() => {
+          setPasswordModal(false);
+          setPasswordErrors({});
+        }}
       >
         <form className="simple-form" onSubmit={changePassword}>
           <p>You will be signed out of every device after this change.</p>
-          <Field label="Current password">
-            <input name="currentPassword" type="password" required autoFocus />
+          <Field label="Current password" error={passwordErrors.currentPassword}>
+            <input
+              name="currentPassword"
+              type="password"
+              required
+              autoFocus
+              aria-invalid={Boolean(passwordErrors.currentPassword)}
+              onChange={() =>
+                setPasswordErrors((current) =>
+                  clearFieldError(current, "currentPassword"),
+                )
+              }
+            />
           </Field>
-          <Field label="New password" hint="At least 8 characters">
-            <input name="newPassword" type="password" minLength={8} required />
+          <Field
+            label="New password"
+            hint="At least 8 characters"
+            error={passwordErrors.newPassword}
+          >
+            <input
+              name="newPassword"
+              type="password"
+              minLength={8}
+              required
+              aria-invalid={Boolean(passwordErrors.newPassword)}
+              onChange={() =>
+                setPasswordErrors((current) =>
+                  clearFieldError(current, "newPassword"),
+                )
+              }
+            />
           </Field>
           <Button type="submit" busy={busy} icon={<ShieldCheck />}>
             Update password

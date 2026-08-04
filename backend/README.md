@@ -59,10 +59,12 @@ VAPID_PRIVATE_KEY=<generated private key>
 VAPID_SUBJECT=mailto:admin@yasgo.com
 ```
 
-When temporarily using unrelated `vercel.app` and `onrender.com` domains, set
-`REFRESH_COOKIE_SAME_SITE=none`. This produces a `Secure; SameSite=None`
-cookie, but browser third-party-cookie restrictions can still block it. Custom
-YasGo subdomains are therefore the production-safe configuration.
+For the current `yas-go.vercel.app` + `yasgo.onrender.com` deployment, the
+frontend proxies `/api/v1/*` to Render through `vercel.json`. Keep
+`VITE_API_URL=/api/v1`, `CLIENT_ORIGIN=https://yas-go.vercel.app`, and
+`REFRESH_COOKIE_SAME_SITE=lax`. The browser then treats the HTTP-only refresh
+cookie as first-party instead of relying on cross-site cookies that Safari may
+block.
 
 Generate the VAPID pair once and keep it stable:
 
@@ -73,7 +75,7 @@ npx web-push generate-vapid-keys --json
 On Vercel, set the build-time variables:
 
 ```text
-VITE_API_URL=https://api.yasgo.com/api/v1
+VITE_API_URL=/api/v1
 VITE_SOCKET_URL=https://api.yasgo.com
 ```
 

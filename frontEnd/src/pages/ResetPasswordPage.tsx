@@ -2,23 +2,30 @@ import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button, Field, Page } from "../components/ui";
-import { api, ApiError } from "../lib/api";
+import {
+  api,
+  apiErrorMessage,
+  apiFieldErrors,
+  type FieldErrors,
+} from "../lib/api";
 
 export default function ResetPasswordPage() {
   const [params] = useSearchParams(),
     navigate = useNavigate(),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const token = params.get("token") || "";
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setFieldErrors({});
     const data = new FormData(event.currentTarget);
     const password = String(data.get("newPassword")),
       confirm = String(data.get("confirmPassword"));
     if (password !== confirm) {
-      setError("Passwords do not match.");
+      setFieldErrors({ confirmPassword: "Passwords do not match." });
       setBusy(false);
       return;
     }
@@ -30,9 +37,13 @@ export default function ResetPasswordPage() {
       );
       navigate("/login?reset=success");
     } catch (cause) {
-      setError(
-        cause instanceof ApiError ? cause.message : "Unable to reset password.",
-      );
+      const nextFieldErrors = apiFieldErrors(cause, {
+        token: "resetToken",
+      });
+      setFieldErrors(nextFieldErrors);
+      if (nextFieldErrors.resetToken) setError(nextFieldErrors.resetToken);
+      else if (!Object.keys(nextFieldErrors).length)
+        setError(apiErrorMessage(cause, "Unable to reset password."));
     } finally {
       setBusy(false);
     }
@@ -53,21 +64,25 @@ export default function ResetPasswordPage() {
           </div>
         )}
         {error && <div className="form-error">{error}</div>}
-        <Field label="New password">
+        <Field label="New password" error={fieldErrors.newPassword}>
           <input
             name="newPassword"
             type="password"
             minLength={8}
             required
             autoFocus
+            aria-invalid={Boolean(fieldErrors.newPassword)}
+            onChange={() => setFieldErrors({})}
           />
         </Field>
-        <Field label="Confirm password">
+        <Field label="Confirm password" error={fieldErrors.confirmPassword}>
           <input
             name="confirmPassword"
             type="password"
             minLength={8}
             required
+            aria-invalid={Boolean(fieldErrors.confirmPassword)}
+            onChange={() => setFieldErrors({})}
           />
         </Field>
         <Button

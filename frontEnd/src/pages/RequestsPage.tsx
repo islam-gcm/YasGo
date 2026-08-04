@@ -23,7 +23,13 @@ import {
   useToast,
 } from "../components/ui";
 import { useApiData } from "../hooks/useApiData";
-import { api, ApiError } from "../lib/api";
+import {
+  api,
+  ApiError,
+  apiFieldErrors,
+  clearFieldError,
+  type FieldErrors,
+} from "../lib/api";
 import { idOf, listFrom, shortDate, stopLabel } from "../lib/format";
 import { nearestWilayaTo } from "../lib/location";
 import type { DeliveryRequest, Wilaya } from "../types";
@@ -76,6 +82,9 @@ export default function RequestsPage() {
   const [step, setStep] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const clearRequestError = (field: string) =>
+    setFieldErrors((current) => clearFieldError(current, field));
   const [pickup, setPickup] = useState({ ...emptyStop });
   const [destination, setDestination] = useState({ ...emptyStop });
   const [packageDraft, setPackageDraft] = useState({ ...emptyPackage });
@@ -102,6 +111,7 @@ export default function RequestsPage() {
     setParams({});
     setStep(1);
     setError("");
+    setFieldErrors({});
     setPickup({ ...emptyStop });
     setDestination({ ...emptyStop });
     setPackageDraft({ ...emptyPackage });
@@ -185,7 +195,7 @@ export default function RequestsPage() {
       setImageFileId(res.data.file.id);
       toast("Product photo added.");
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : "Upload failed.");
+      toast(cause instanceof ApiError ? cause.message : "Upload failed.", "error");
     }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -197,11 +207,14 @@ export default function RequestsPage() {
       Number.isNaN(selectedDate.getTime()) ||
       selectedDate.getTime() < currentMinute.getTime()
     ) {
-      setError("Choose the current time or a future pickup time.");
+      setFieldErrors({
+        preferredDate: "Choose the current time or a future pickup time.",
+      });
       return;
     }
     setBusy(true);
     setError("");
+    setFieldErrors({});
     try {
       await api.post("/delivery-requests", {
         pickup: {
@@ -240,11 +253,28 @@ export default function RequestsPage() {
       close();
       requests.reload();
     } catch (cause) {
-      setError(
-        cause instanceof ApiError
-          ? cause.details?.[0]?.message || cause.message
-          : "Unable to publish request.",
-      );
+      const nextFieldErrors = apiFieldErrors(cause, {
+        "dimensions.lengthCm": "lengthCm",
+        "dimensions.widthCm": "widthCm",
+        "dimensions.heightCm": "heightCm",
+        "pickup.location": "pickup.address",
+        "pickup.location.coordinates": "pickup.address",
+        "destination.location": "destination.address",
+        "destination.location.coordinates": "destination.address",
+      });
+      setFieldErrors(nextFieldErrors);
+      const firstField = Object.keys(nextFieldErrors)[0];
+      if (firstField?.startsWith("pickup.") || firstField?.startsWith("destination."))
+        setStep(1);
+      else if (
+        firstField &&
+        ["category", "weightKg", "productDescription", "lengthCm", "widthCm", "heightCm"].includes(
+          firstField,
+        )
+      )
+        setStep(2);
+      else if (!firstField)
+        setError(cause instanceof ApiError ? cause.message : "Unable to publish request.");
     } finally {
       setBusy(false);
     }
@@ -383,10 +413,20 @@ export default function RequestsPage() {
                     <strong>
                       <MapPin /> {kind === "pickup" ? "Pickup" : "Destination"}
                     </strong>
-                    <Field label="Wilaya">
+                    <Field
+                      label="Wilaya"
+                      error={fieldErrors[`${kind}.wilayaCode`]}
+                    >
                       <select
+                        name={`${kind}.wilayaCode`}
                         value={state.wilayaCode}
-                        onChange={(e) => chooseWilaya(kind, e.target.value)}
+                        onChange={(e) => {
+                          chooseWilaya(kind, e.target.value);
+                          setFieldErrors((current) =>
+                            clearFieldError(current, `${kind}.wilayaCode`),
+                          );
+                        }}
+                        aria-invalid={Boolean(fieldErrors[`${kind}.wilayaCode`])}
                         required
                       >
                         <option value="">Choose wilaya</option>
@@ -397,12 +437,20 @@ export default function RequestsPage() {
                         ))}
                       </select>
                     </Field>
-                    <Field label="Street / landmark">
+                    <Field
+                      label="Street / landmark"
+                      error={fieldErrors[`${kind}.address`]}
+                    >
                       <input
+                        name={`${kind}.address`}
                         value={state.address}
-                        onChange={(e) =>
-                          setter((s) => ({ ...s, address: e.target.value }))
-                        }
+                        onChange={(e) => {
+                          setter((s) => ({ ...s, address: e.target.value }));
+                          setFieldErrors((current) =>
+                            clearFieldError(current, `${kind}.address`),
+                          );
+                        }}
+                        aria-invalid={Boolean(fieldErrors[`${kind}.address`])}
                         placeholder="Exact address or useful landmark"
                         required
                       />
@@ -445,15 +493,18 @@ export default function RequestsPage() {
             <div className="wizard-panel">
               <h3>What are we moving?</h3>
               <div className="inline-fields">
-                <Field label="Category">
+                <Field label="Category" error={fieldErrors.category}>
                   <select
                     name="category"
                     value={packageDraft.category}
                     onChange={(event) =>
-                      setPackageDraft((current) => ({
-                        ...current,
-                        category: event.target.value,
-                      }))
+                      {
+                        setPackageDraft((current) => ({
+                          ...current,
+                          category: event.target.value,
+                        }));
+                        clearRequestError("category");
+                      }
                     }
                     required
                   >
@@ -466,7 +517,7 @@ export default function RequestsPage() {
                     <option>Other</option>
                   </select>
                 </Field>
-                <Field label="Weight (kg)">
+                <Field label="Weight (kg)" error={fieldErrors.weightKg}>
                   <input
                     name="weightKg"
                     type="number"
@@ -474,16 +525,19 @@ export default function RequestsPage() {
                     min="0.1"
                     value={packageDraft.weightKg}
                     onChange={(event) =>
-                      setPackageDraft((current) => ({
-                        ...current,
-                        weightKg: event.target.value,
-                      }))
+                      {
+                        setPackageDraft((current) => ({
+                          ...current,
+                          weightKg: event.target.value,
+                        }));
+                        clearRequestError("weightKg");
+                      }
                     }
                     required
                   />
                 </Field>
               </div>
-              <Field label="Description">
+              <Field label="Description" error={fieldErrors.productDescription}>
                 <textarea
                   name="productDescription"
                   rows={3}
@@ -491,56 +545,68 @@ export default function RequestsPage() {
                   minLength={3}
                   value={packageDraft.productDescription}
                   onChange={(event) =>
-                    setPackageDraft((current) => ({
-                      ...current,
-                      productDescription: event.target.value,
-                    }))
+                    {
+                      setPackageDraft((current) => ({
+                        ...current,
+                        productDescription: event.target.value,
+                      }));
+                      clearRequestError("productDescription");
+                    }
                   }
                   required
                 />
               </Field>
               <div className="inline-fields inline-fields--three">
-                <Field label="Length (cm)">
+                <Field label="Length (cm)" error={fieldErrors.lengthCm}>
                   <input
                     name="lengthCm"
                     type="number"
                     min="1"
                     value={packageDraft.lengthCm}
                     onChange={(event) =>
-                      setPackageDraft((current) => ({
-                        ...current,
-                        lengthCm: event.target.value,
-                      }))
+                      {
+                        setPackageDraft((current) => ({
+                          ...current,
+                          lengthCm: event.target.value,
+                        }));
+                        clearRequestError("lengthCm");
+                      }
                     }
                     required
                   />
                 </Field>
-                <Field label="Width (cm)">
+                <Field label="Width (cm)" error={fieldErrors.widthCm}>
                   <input
                     name="widthCm"
                     type="number"
                     min="1"
                     value={packageDraft.widthCm}
                     onChange={(event) =>
-                      setPackageDraft((current) => ({
-                        ...current,
-                        widthCm: event.target.value,
-                      }))
+                      {
+                        setPackageDraft((current) => ({
+                          ...current,
+                          widthCm: event.target.value,
+                        }));
+                        clearRequestError("widthCm");
+                      }
                     }
                     required
                   />
                 </Field>
-                <Field label="Height (cm)">
+                <Field label="Height (cm)" error={fieldErrors.heightCm}>
                   <input
                     name="heightCm"
                     type="number"
                     min="1"
                     value={packageDraft.heightCm}
                     onChange={(event) =>
-                      setPackageDraft((current) => ({
-                        ...current,
-                        heightCm: event.target.value,
-                      }))
+                      {
+                        setPackageDraft((current) => ({
+                          ...current,
+                          heightCm: event.target.value,
+                        }));
+                        clearRequestError("heightCm");
+                      }
                     }
                     required
                   />
@@ -617,6 +683,7 @@ export default function RequestsPage() {
               <Field
                 label="Preferred pickup date & time"
                 hint="Future requests are visible to drivers from the moment you publish them."
+                error={fieldErrors.preferredDate}
               >
                 <input
                   type="datetime-local"
@@ -626,6 +693,7 @@ export default function RequestsPage() {
                   onChange={(event) => {
                     setPublicationMode("scheduled");
                     setPreferredDate(event.target.value);
+                    clearRequestError("preferredDate");
                   }}
                   required
                 />

@@ -6,6 +6,7 @@ const {
   normalizeLegacyDeliveryRequests,
 } = require("./services/deliveryRequestMigrationService");
 const { initializeSocket } = require("./socket");
+const { verifyEmailTransport } = require("./services/emailService");
 
 let server;
 const port = Number(process.env.PORT || 5000);
@@ -18,6 +19,16 @@ const start = async () => {
   initializeSocket(server);
   server.listen(port, () => {
     console.log(`YasGo API running on port ${port}`);
+    verifyEmailTransport()
+      .then(() => console.log("YasGo SMTP transport is ready."))
+      .catch((error) =>
+        console.error("YasGo SMTP transport is unavailable.", {
+          message: error.message,
+          code: error.code,
+          command: error.command,
+          responseCode: error.responseCode,
+        }),
+      );
   });
 };
 

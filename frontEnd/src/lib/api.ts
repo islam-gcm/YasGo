@@ -1,6 +1,11 @@
 import type { ApiEnvelope } from "../types";
 
-const API_URL = import.meta.env.VITE_API_URL || "/api/v1";
+// Production HTTP calls stay on the app origin and are privately proxied to
+// Render by vercel.json. This keeps the HttpOnly refresh cookie first-party in
+// Safari and installed iOS web apps.
+const API_URL = import.meta.env.PROD
+  ? "/api/v1"
+  : import.meta.env.VITE_API_URL || "/api/v1";
 let accessToken: string | null = null;
 let refreshPromise: Promise<string> | null = null;
 
@@ -21,6 +26,30 @@ export class ApiError extends Error {
     this.details = details;
   }
 }
+
+export type FieldErrors = Record<string, string>;
+
+export const apiFieldErrors = (
+  cause: unknown,
+  aliases: Record<string, string> = {},
+): FieldErrors => {
+  if (!(cause instanceof ApiError) || !Array.isArray(cause.details)) return {};
+  return cause.details.reduce<FieldErrors>((errors, detail) => {
+    const field = aliases[detail.field] || detail.field;
+    if (field && !errors[field]) errors[field] = detail.message;
+    return errors;
+  }, {});
+};
+
+export const clearFieldError = (
+  errors: FieldErrors,
+  field: string,
+): FieldErrors => {
+  if (!errors[field]) return errors;
+  const next = { ...errors };
+  delete next[field];
+  return next;
+};
 
 export const apiErrorMessage = (cause: unknown, fallback: string) => {
   if (!(cause instanceof ApiError)) return fallback;
@@ -48,6 +77,36 @@ export const tokenStore = {
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  timeoutMs = 20000,
+) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const abort = () => controller.abort();
+  if (init.signal?.aborted) controller.abort();
+  else init.signal?.addEventListener("abort", abort, { once: true });
+  const timer = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (timedOut)
+      throw new ApiError(
+        "YasGo is taking too long to respond. Please try again.",
+        408,
+        "REQUEST_TIMEOUT",
+      );
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
+    init.signal?.removeEventListener("abort", abort);
+  }
+}
+
 async function parseResponse<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T;
   const body = await response.json().catch(() => null);
@@ -64,7 +123,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
 
 async function refreshAccessToken() {
   if (!refreshPromise) {
-    refreshPromise = fetch(`${API_URL}/auth/refresh`, {
+    refreshPromise = fetchWithTimeout(`${API_URL}/auth/refresh`, {
       method: "POST",
       credentials: "include",
     })
@@ -82,7 +141,11 @@ async function refreshAccessToken() {
   return refreshPromise;
 }
 
-type RequestOptions = RequestInit & { auth?: boolean; retry?: number };
+type RequestOptions = RequestInit & {
+  auth?: boolean;
+  retry?: number;
+  timeoutMs?: number;
+};
 
 export async function request<T>(
   path: string,
@@ -91,6 +154,7 @@ export async function request<T>(
   const {
     auth = true,
     retry = options.method && options.method !== "GET" ? 0 : 2,
+    timeoutMs = 20000,
     ...init
   } = options;
   const headers = new Headers(init.headers);
@@ -104,11 +168,15 @@ export async function request<T>(
     headers.set("Authorization", `Bearer ${accessToken}`);
 
   try {
-    const response = await fetch(`${API_URL}${path}`, {
-      ...init,
-      headers,
-      credentials: "include",
-    });
+    const response = await fetchWithTimeout(
+      `${API_URL}${path}`,
+      {
+        ...init,
+        headers,
+        credentials: "include",
+      },
+      timeoutMs,
+    );
     if (response.status === 401 && auth && path !== "/auth/refresh") {
       try {
         await refreshAccessToken();
@@ -164,7 +232,7 @@ export const api = {
     form.append("purpose", purpose);
     return request<ApiEnvelope<{ file: { id: string; url: string } }>>(
       "/uploads",
-      { method: "POST", body: form },
+      { method: "POST", body: form, timeoutMs: 60000 },
     );
   },
   logout: () => request<void>("/auth/logout", { method: "POST", retry: 0 }),

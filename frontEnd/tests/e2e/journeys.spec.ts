@@ -366,6 +366,114 @@ async function expectNoHorizontalOverflow(page: Page) {
   ).toBe(true);
 }
 
+test("authentication errors are attached to the affected fields", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/login")) {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: false,
+          error: {
+            code: "INVALID_CREDENTIALS",
+            message: "Email or password is incorrect.",
+            details: [
+              {
+                field: "password",
+                message: "Email or password is incorrect.",
+              },
+            ],
+          },
+        }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "Sign in required." },
+      }),
+    });
+  });
+
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill("user@yasgo.com");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+
+  const passwordField = page.locator("label.field").filter({ hasText: "Password" });
+  await expect(passwordField.locator(".field__error")).toHaveText(
+    "Email or password is incorrect.",
+  );
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+});
+
+test("a refresh cookie restores the account after reopening the app", async ({
+  page,
+}) => {
+  let refreshed = false;
+  const account = {
+    id: "user000001",
+    fullName: "Amina Sender",
+    email: "user@yasgo.com",
+    phone: "+213555555555",
+    role: "user",
+    status: "active",
+    driverApprovalStatus: "not_submitted",
+    isOnline: false,
+    completedDeliveries: 0,
+    averageRating: 0,
+  };
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    if (path === "/auth/refresh") {
+      refreshed = true;
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ success: true, data: { accessToken: "restored" } }),
+      });
+      return;
+    }
+    if (path === "/auth/me" && !refreshed) {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: false,
+          error: { code: "ACCESS_TOKEN_REQUIRED", message: "Sign in required." },
+        }),
+      });
+      return;
+    }
+    if (path === "/auth/me") {
+      await route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({ success: true, data: { account } }),
+      });
+      return;
+    }
+    await route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: true,
+        data: { items: [], pagination: { page: 1, limit: 100, total: 0, pages: 0 } },
+      }),
+    });
+  });
+
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { name: "Amina Sender" })).toBeVisible();
+  expect(refreshed).toBe(true);
+});
+
 test("customer negotiates in context without navigation", async ({
   page,
 }, testInfo) => {

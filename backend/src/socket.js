@@ -5,13 +5,14 @@ const { Offer } = require("./models/Offer");
 const { User } = require("./models/User");
 const { verifyAccessToken } = require("./utils/accessToken");
 const { setIo } = require("./utils/realtime");
+const { clientOriginMiddleware } = require("./config/clientOrigins");
 
 const socketError = (code, message) => ({ success: false, error: { code, message } });
 
 const initializeSocket = (server) => {
   const io = new Server(server, {
     cors: {
-      origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+      origin: clientOriginMiddleware,
       credentials: true,
     },
   });

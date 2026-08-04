@@ -146,6 +146,31 @@ describe("authentication API", () => {
 
     expect(response.status).toBe(422);
     expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    expect(response.body.error.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "phone" }),
+        expect.objectContaining({ field: "accountType" }),
+      ]),
+    );
+  });
+
+  it("returns safe field-specific errors for duplicate accounts and login", async () => {
+    await registerAccount();
+
+    const duplicate = await registerAccount();
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.details).toEqual(
+      expect.arrayContaining([
+        { field: "email", message: "This email is already registered." },
+        { field: "phone", message: "This mobile number is already registered." },
+      ]),
+    );
+
+    const login = await loginAccount("wrong-password");
+    expect(login.status).toBe(401);
+    expect(login.body.error.details).toEqual([
+      { field: "password", message: "Email or password is incorrect." },
+    ]);
   });
 
   it("does not allow an account to attach an arbitrary avatar file", async () => {

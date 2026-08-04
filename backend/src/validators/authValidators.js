@@ -1,12 +1,23 @@
 const { z } = require("zod");
 
-const fullName = z.string().trim().min(2).max(100);
-const email = z.string().trim().email().max(254);
+const fullName = z
+  .string()
+  .trim()
+  .min(2, "Enter at least 2 characters.")
+  .max(100, "Name must not exceed 100 characters.");
+const email = z
+  .string()
+  .trim()
+  .email("Enter a valid email address.")
+  .max(254, "Email address is too long.");
 const algerianMobile = z
   .string()
   .trim()
   .regex(/^\+213[5-7]\d{8}$/, "Use an Algerian mobile number in +213 format.");
-const password = z.string().min(8).max(72);
+const password = z
+  .string()
+  .min(8, "Password must contain at least 8 characters.")
+  .max(72, "Password must not exceed 72 characters.");
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid identifier.");
 
 const registerSchema = z
@@ -22,7 +33,10 @@ const registerSchema = z
 const loginSchema = z
   .object({
     email,
-    password: z.string().min(1).max(72),
+    password: z
+      .string()
+      .min(1, "Enter your password.")
+      .max(72, "Password must not exceed 72 characters."),
   })
   .strict();
 
@@ -37,7 +51,10 @@ const updateAccountSchema = z
 
 const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1).max(72),
+    currentPassword: z
+      .string()
+      .min(1, "Enter your current password.")
+      .max(72, "Password must not exceed 72 characters."),
     newPassword: password,
   })
   .strict();
@@ -46,7 +63,10 @@ const forgotPasswordSchema = z.object({ email }).strict();
 
 const resetPasswordSchema = z
   .object({
-    token: z.string().min(32).max(256),
+    token: z
+      .string()
+      .min(32, "The password-reset link is incomplete.")
+      .max(256, "The password-reset link is invalid."),
     newPassword: password,
   })
   .strict();

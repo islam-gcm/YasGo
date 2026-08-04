@@ -12,8 +12,16 @@ const point = z
   .strict();
 const stop = z
   .object({
-    wilayaCode: z.string().trim().min(1).max(2),
-    address: z.string().trim().min(2).max(300),
+    wilayaCode: z
+      .string()
+      .trim()
+      .min(1, "Choose a wilaya.")
+      .max(2, "Choose a valid wilaya."),
+    address: z
+      .string()
+      .trim()
+      .min(2, "Enter a street or landmark.")
+      .max(300, "Street or landmark must not exceed 300 characters."),
     location: point,
   })
   .strict();
@@ -92,9 +100,9 @@ const driverApplicationSchema = z
 
 const dimensions = z
   .object({
-    lengthCm: z.number().positive().max(10000),
-    widthCm: z.number().positive().max(10000),
-    heightCm: z.number().positive().max(10000),
+    lengthCm: z.number().positive("Enter a length greater than zero.").max(10000),
+    widthCm: z.number().positive("Enter a width greater than zero.").max(10000),
+    heightCm: z.number().positive("Enter a height greater than zero.").max(10000),
   })
   .strict();
 
@@ -107,9 +115,20 @@ const currentOrFutureDate = (message) =>
 const deliveryRequestFields = {
   pickup: stop,
   destination: stop,
-  productDescription: z.string().trim().min(3).max(1000),
-  category: z.string().trim().min(2).max(80),
-  weightKg: z.number().positive().max(100000),
+  productDescription: z
+    .string()
+    .trim()
+    .min(3, "Describe what is being delivered.")
+    .max(1000, "Description must not exceed 1000 characters."),
+  category: z
+    .string()
+    .trim()
+    .min(2, "Choose a package category.")
+    .max(80),
+  weightKg: z
+    .number()
+    .positive("Enter a weight greater than zero.")
+    .max(100000),
   dimensions,
   requiresRefrigeration: z.boolean().default(false),
   imageFileId: objectId.optional(),
@@ -140,7 +159,7 @@ const updateDeliveryRequestSchema = z
 
 const tripSchema = z
   .object({
-    vehicleId: objectId,
+    vehicleId: z.string().regex(/^[a-f\d]{24}$/i, "Choose an active vehicle."),
     departure: tripArea,
     arrival: tripArea.optional(),
     departureAt: currentOrFutureDate(

@@ -1,7 +1,22 @@
 const nodemailer = require("nodemailer");
 const { ApiError } = require("../utils/ApiError");
+const { getPrimaryClientOrigin } = require("../config/clientOrigins");
 
 let transporter;
+
+const withTimeout = async (promise, milliseconds, message) => {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), milliseconds);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 const escapeHtml = (value) =>
   value.replace(
@@ -48,7 +63,7 @@ const getTransporter = () => {
 };
 
 const sendPasswordResetEmail = async ({ email, fullName, resetToken }) => {
-  const clientOrigin = (process.env.CLIENT_ORIGIN || "http://localhost:5173").replace(/\/+$/, "");
+  const clientOrigin = getPrimaryClientOrigin();
   const resetUrl = `${clientOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
   const safeFullName = escapeHtml(fullName);
   const safeResetUrl = escapeHtml(resetUrl);
@@ -61,15 +76,18 @@ const sendPasswordResetEmail = async ({ email, fullName, resetToken }) => {
     html: `<p>Hello ${safeFullName},</p><p>Use the link below to reset your YasGo password:</p><p><a href="${safeResetUrl}">Reset password</a></p><p>This link expires in 30 minutes. If you did not request it, ignore this email.</p>`,
   });
 
-  await Promise.race([
+  await withTimeout(
     sendMail,
-    new Promise((_, reject) =>
-      setTimeout(
-        () => reject(new Error("SMTP delivery timed out.")),
-        Number(process.env.SMTP_DELIVERY_TIMEOUT_MS || 20000),
-      ),
-    ),
-  ]);
+    Number(process.env.SMTP_DELIVERY_TIMEOUT_MS || 20000),
+    "SMTP delivery timed out.",
+  );
 };
 
-module.exports = { sendPasswordResetEmail };
+const verifyEmailTransport = async () =>
+  withTimeout(
+    getTransporter().verify(),
+    Number(process.env.SMTP_DELIVERY_TIMEOUT_MS || 20000),
+    "SMTP verification timed out.",
+  );
+
+module.exports = { sendPasswordResetEmail, verifyEmailTransport };

@@ -17,13 +17,12 @@ export default defineConfig({
   projects: [
     {
       name: "mobile-chromium",
-      use: { ...devices["Pixel 7"], channel: "msedge" },
+      use: { ...devices["Pixel 7"] },
     },
     {
       name: "desktop-chromium",
       use: {
         ...devices["Desktop Chrome"],
-        channel: "msedge",
         viewport: { width: 1440, height: 1000 },
       },
     },
@@ -31,7 +30,7 @@ export default defineConfig({
   webServer: {
     command: "npm run dev -- --host 127.0.0.1",
     url: "http://127.0.0.1:5173",
-    reuseExistingServer: false,
+    reuseExistingServer: true,
     timeout: 120_000,
   },
 });

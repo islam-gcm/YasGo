@@ -20,12 +20,24 @@ const serializeAccount = async (user) => {
 
 const registerAccount = async (input) => {
   const email = normalizeEmail(input.email);
-  const existingAccount = await User.exists({
+  const existingAccount = await User.findOne({
     $or: [{ email }, { phone: input.phone }],
-  });
+  }).select("email phone");
 
   if (existingAccount) {
-    throw new ApiError(409, "ACCOUNT_ALREADY_EXISTS", "Email or phone is already registered.");
+    const details = [];
+    if (existingAccount.email === email) {
+      details.push({ field: "email", message: "This email is already registered." });
+    }
+    if (existingAccount.phone === input.phone) {
+      details.push({ field: "phone", message: "This mobile number is already registered." });
+    }
+    throw new ApiError(
+      409,
+      "ACCOUNT_ALREADY_EXISTS",
+      "An account already uses these details.",
+      details,
+    );
   }
 
   const user = await User.create({
@@ -48,7 +60,12 @@ const loginAccount = async (input, context) => {
   );
 
   if (!user || !passwordMatches) {
-    throw new ApiError(401, "INVALID_CREDENTIALS", "Email or password is incorrect.");
+    throw new ApiError(
+      401,
+      "INVALID_CREDENTIALS",
+      "Email or password is incorrect.",
+      [{ field: "password", message: "Email or password is incorrect." }],
+    );
   }
 
   if (user.status !== "active") {
@@ -92,11 +109,21 @@ const changeCurrentPassword = async (userId, input) => {
   const user = await User.findById(userId).select("+passwordHash");
 
   if (!user || !(await verifyPassword(input.currentPassword, user.passwordHash))) {
-    throw new ApiError(400, "CURRENT_PASSWORD_INCORRECT", "The current password is incorrect.");
+    throw new ApiError(
+      400,
+      "CURRENT_PASSWORD_INCORRECT",
+      "The current password is incorrect.",
+      [{ field: "currentPassword", message: "The current password is incorrect." }],
+    );
   }
 
   if (await verifyPassword(input.newPassword, user.passwordHash)) {
-    throw new ApiError(400, "PASSWORD_UNCHANGED", "The new password must be different.");
+    throw new ApiError(
+      400,
+      "PASSWORD_UNCHANGED",
+      "The new password must be different.",
+      [{ field: "newPassword", message: "Choose a password you have not used here." }],
+    );
   }
 
   user.passwordHash = await hashPassword(input.newPassword);
@@ -131,7 +158,12 @@ const requestPasswordReset = async (emailInput) => {
     );
 
     if (process.env.NODE_ENV !== "test") {
-      console.error("Password-reset email delivery failed.", error.message);
+      console.error("Password-reset email delivery failed.", {
+        message: error.message,
+        code: error.code,
+        command: error.command,
+        responseCode: error.responseCode,
+      });
     }
   }
 };

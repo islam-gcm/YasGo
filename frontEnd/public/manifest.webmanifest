@@ -1,8 +1,10 @@
 {
+  "id": "/",
   "name": "YasGo — Delivery in motion",
   "short_name": "YasGo",
   "description": "Trusted merchandise delivery across Algeria.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#fbfaff",
   "theme_color": "#5916d2",

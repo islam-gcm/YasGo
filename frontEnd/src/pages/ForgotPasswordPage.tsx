@@ -2,17 +2,24 @@ import { ArrowLeft, Mail } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, Field, Page } from "../components/ui";
-import { api, ApiError } from "../lib/api";
+import {
+  api,
+  apiErrorMessage,
+  apiFieldErrors,
+  type FieldErrors,
+} from "../lib/api";
 
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setFieldErrors({});
     const data = new FormData(event.currentTarget);
     try {
       await api.post(
@@ -22,11 +29,15 @@ export default function ForgotPasswordPage() {
       );
       setSent(true);
     } catch (cause) {
-      setError(
-        cause instanceof ApiError
-          ? cause.message
-          : "We couldn't send the reset instructions. Please try again.",
-      );
+      const nextFieldErrors = apiFieldErrors(cause);
+      setFieldErrors(nextFieldErrors);
+      if (!Object.keys(nextFieldErrors).length)
+        setError(
+          apiErrorMessage(
+            cause,
+            "We couldn't send the reset instructions. Please try again.",
+          ),
+        );
     } finally {
       setBusy(false);
     }
@@ -56,8 +67,15 @@ export default function ForgotPasswordPage() {
           <span className="eyebrow">Account recovery</span>
           <h1>Reset your password.</h1>
           <p>Enter your email and we’ll send secure instructions.</p>
-          <Field label="Email">
-            <input name="email" type="email" required autoFocus />
+          <Field label="Email" error={fieldErrors.email}>
+            <input
+              name="email"
+              type="email"
+              required
+              autoFocus
+              aria-invalid={Boolean(fieldErrors.email)}
+              onChange={() => setFieldErrors({})}
+            />
           </Field>
           {error && (
             <div className="form-error" role="alert">
