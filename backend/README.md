@@ -72,6 +72,18 @@ to `SMTP_USER` when that placeholder is configured, but production should set
 `EMAIL_FROM` to the authenticated mailbox or another sender verified by the
 SMTP provider.
 
+Free Render web services block outbound SMTP ports. For a free Render service,
+use an HTTPS email provider such as Resend instead of SMTP:
+
+```text
+EMAIL_PROVIDER=resend
+RESEND_API_KEY=re_<sending-only-key>
+EMAIL_FROM=YasGo <no-reply@verified-yasgo-domain.com>
+```
+
+The Resend API uses HTTPS (port 443). Verify the sending domain in Resend
+before using a production sender address.
+
 For the current `yas-go.vercel.app` + `yasgo.onrender.com` deployment, the
 frontend proxies `/api/v1/*` to Render through `vercel.json`. Keep
 `VITE_API_URL=/api/v1`, `CLIENT_ORIGIN=https://yas-go.vercel.app`, and
