@@ -25,10 +25,19 @@ const getTransporter = () => {
     );
   }
 
+  const port = Number(process.env.SMTP_PORT || 587);
+  const secure = process.env.SMTP_SECURE
+    ? process.env.SMTP_SECURE.toLowerCase() === "true"
+    : port === 465;
+
   transporter ??= nodemailer.createTransport({
     host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === "true",
+    port,
+    secure,
+    // Prevent a broken SMTP route from leaving password recovery pending forever.
+    connectionTimeout: Number(process.env.SMTP_CONNECTION_TIMEOUT_MS || 10000),
+    greetingTimeout: Number(process.env.SMTP_GREETING_TIMEOUT_MS || 10000),
+    socketTimeout: Number(process.env.SMTP_SOCKET_TIMEOUT_MS || 15000),
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASSWORD,
@@ -39,18 +48,28 @@ const getTransporter = () => {
 };
 
 const sendPasswordResetEmail = async ({ email, fullName, resetToken }) => {
-  const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+  const clientOrigin = (process.env.CLIENT_ORIGIN || "http://localhost:5173").replace(/\/+$/, "");
   const resetUrl = `${clientOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
   const safeFullName = escapeHtml(fullName);
   const safeResetUrl = escapeHtml(resetUrl);
 
-  await getTransporter().sendMail({
+  const sendMail = getTransporter().sendMail({
     from: process.env.EMAIL_FROM || "YasGo <no-reply@yasgo.test>",
     to: email,
     subject: "Reset your YasGo password",
     text: `Hello ${fullName},\n\nReset your YasGo password using this link:\n${resetUrl}\n\nThis link expires in 30 minutes. If you did not request it, ignore this email.`,
     html: `<p>Hello ${safeFullName},</p><p>Use the link below to reset your YasGo password:</p><p><a href="${safeResetUrl}">Reset password</a></p><p>This link expires in 30 minutes. If you did not request it, ignore this email.</p>`,
   });
+
+  await Promise.race([
+    sendMail,
+    new Promise((_, reject) =>
+      setTimeout(
+        () => reject(new Error("SMTP delivery timed out.")),
+        Number(process.env.SMTP_DELIVERY_TIMEOUT_MS || 20000),
+      ),
+    ),
+  ]);
 };
 
 module.exports = { sendPasswordResetEmail };

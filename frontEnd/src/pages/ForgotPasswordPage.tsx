@@ -2,15 +2,17 @@ import { ArrowLeft, Mail } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, Field, Page } from "../components/ui";
-import { api } from "../lib/api";
+import { api, ApiError } from "../lib/api";
 
 export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
+    setError("");
     const data = new FormData(event.currentTarget);
     try {
       await api.post(
@@ -19,6 +21,12 @@ export default function ForgotPasswordPage() {
         false,
       );
       setSent(true);
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : "We couldn't send the reset instructions. Please try again.",
+      );
     } finally {
       setBusy(false);
     }
@@ -51,6 +59,11 @@ export default function ForgotPasswordPage() {
           <Field label="Email">
             <input name="email" type="email" required autoFocus />
           </Field>
+          {error && (
+            <div className="form-error" role="alert">
+              {error}
+            </div>
+          )}
           <Button type="submit" busy={busy}>
             Send reset instructions
           </Button>
