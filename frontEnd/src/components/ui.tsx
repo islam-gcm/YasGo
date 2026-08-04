@@ -107,9 +107,11 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="field">
-      <span className="field__label">{label}</span>
-      {children}
+    <div className="field">
+      <label className="field__control">
+        <span className="field__label">{label}</span>
+        {children}
+      </label>
       {error ? (
         <span className="field__error">
           <AlertCircle size={14} />
@@ -118,7 +120,7 @@ export function Field({
       ) : hint ? (
         <span className="field__hint">{hint}</span>
       ) : null}
-    </label>
+    </div>
   );
 }
 

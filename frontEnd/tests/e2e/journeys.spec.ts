@@ -406,7 +406,7 @@ test("authentication errors are attached to the affected fields", async ({
   await page.getByLabel("Password", { exact: true }).fill("wrong-password");
   await page.getByRole("button", { name: "Log in" }).click();
 
-  const passwordField = page.locator("label.field").filter({ hasText: "Password" });
+  const passwordField = page.locator(".field").filter({ hasText: "Password" });
   await expect(passwordField.locator(".field__error")).toHaveText(
     "Email or password is incorrect.",
   );

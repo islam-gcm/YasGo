@@ -200,7 +200,9 @@ export default function RequestsPage() {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const selectedDate = new Date(preferredDate);
+    const selectedDate = new Date(
+      publicationMode === "now" ? localDateTimeValue() : preferredDate,
+    );
     const currentMinute = new Date();
     currentMinute.setSeconds(0, 0);
     if (
