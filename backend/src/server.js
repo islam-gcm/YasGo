@@ -24,7 +24,7 @@ const start = async () => {
     console.log(`YasGo API running on port ${port}`);
     verifyEmailTransport()
       .then(() =>
-        console.log("YasGo SMTP transport is ready.", getEmailTransportSummary()),
+        console.log("YasGo email transport is ready.", getEmailTransportSummary()),
       )
       .catch((error) =>
         console.error("YasGo SMTP transport is unavailable.", {
