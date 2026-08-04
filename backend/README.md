@@ -57,7 +57,19 @@ ACCESS_TOKEN_SECRET=<long random secret>
 VAPID_PUBLIC_KEY=<generated public key>
 VAPID_PRIVATE_KEY=<generated private key>
 VAPID_SUBJECT=mailto:admin@yasgo.com
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=<gmail mailbox>
+SMTP_PASSWORD=<gmail app password, not the normal account password>
+EMAIL_FROM=YasGo <same mailbox or a verified sender>
 ```
+
+For Gmail, create an App Password after enabling 2-Step Verification. Do not
+use the local placeholder sender `no-reply@yasgo.test`; the server falls back
+to `SMTP_USER` when that placeholder is configured, but production should set
+`EMAIL_FROM` to the authenticated mailbox or another sender verified by the
+SMTP provider.
 
 For the current `yas-go.vercel.app` + `yasgo.onrender.com` deployment, the
 frontend proxies `/api/v1/*` to Render through `vercel.json`. Keep

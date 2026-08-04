@@ -4,6 +4,23 @@ const { getPrimaryClientOrigin } = require("../config/clientOrigins");
 
 let transporter;
 
+const getFromAddress = () => {
+  const configured = (process.env.EMAIL_FROM || "").trim();
+  // Never send production mail with the local placeholder domain. Gmail and
+  // most hosted SMTP providers reject a sender that is not owned by the login.
+  if (configured && !/@yasgo\.test\b/i.test(configured)) return configured;
+  return process.env.SMTP_USER;
+};
+
+const getEmailTransportSummary = () => ({
+  host: process.env.SMTP_HOST,
+  port: Number(process.env.SMTP_PORT || 587),
+  secure: process.env.SMTP_SECURE
+    ? process.env.SMTP_SECURE.toLowerCase() === "true"
+    : Number(process.env.SMTP_PORT || 587) === 465,
+  from: getFromAddress(),
+});
+
 const withTimeout = async (promise, milliseconds, message) => {
   let timer;
   try {
@@ -69,7 +86,7 @@ const sendPasswordResetEmail = async ({ email, fullName, resetToken }) => {
   const safeResetUrl = escapeHtml(resetUrl);
 
   const sendMail = getTransporter().sendMail({
-    from: process.env.EMAIL_FROM || "YasGo <no-reply@yasgo.test>",
+    from: getFromAddress(),
     to: email,
     subject: "Reset your YasGo password",
     text: `Hello ${fullName},\n\nReset your YasGo password using this link:\n${resetUrl}\n\nThis link expires in 30 minutes. If you did not request it, ignore this email.`,
@@ -90,4 +107,8 @@ const verifyEmailTransport = async () =>
     "SMTP verification timed out.",
   );
 
-module.exports = { sendPasswordResetEmail, verifyEmailTransport };
+module.exports = {
+  getEmailTransportSummary,
+  sendPasswordResetEmail,
+  verifyEmailTransport,
+};
