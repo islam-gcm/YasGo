@@ -1,4 +1,6 @@
 const nodemailer = require("nodemailer");
+const net = require("node:net");
+const tls = require("node:tls");
 const { ApiError } = require("../utils/ApiError");
 const { getPrimaryClientOrigin } = require("../config/clientOrigins");
 
@@ -18,8 +20,48 @@ const getEmailTransportSummary = () => ({
   secure: process.env.SMTP_SECURE
     ? process.env.SMTP_SECURE.toLowerCase() === "true"
     : Number(process.env.SMTP_PORT || 587) === 465,
+  forceIpv4: process.env.SMTP_FORCE_IPV4?.toLowerCase() !== "false",
   from: getFromAddress(),
 });
+
+const createIpv4Socket = (options, callback) => {
+  const secure = Boolean(options.secure) || Number(options.port) === 465;
+  const connectionTimeout = Number(options.connectionTimeout || 10_000);
+  const socketOptions = {
+    host: options.host,
+    port: Number(options.port),
+    family: 4,
+  };
+  if (secure) socketOptions.servername = options.tls?.servername || options.host;
+
+  const socket = secure ? tls.connect(socketOptions) : net.connect(socketOptions);
+  let settled = false;
+  const event = secure ? "secureConnect" : "connect";
+  const timeout = setTimeout(() => {
+    const error = new Error("SMTP IPv4 connection timed out.");
+    error.code = "ETIMEDOUT";
+    settle(error);
+  }, connectionTimeout);
+
+  const settle = (error) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(timeout);
+    socket.removeListener("error", onError);
+    socket.removeListener(event, onConnect);
+    if (error) {
+      socket.destroy();
+      callback(error);
+    } else {
+      callback(null, { connection: socket, ...(secure ? { secured: true } : {}) });
+    }
+  };
+  const onError = (error) => settle(error);
+  const onConnect = () => settle();
+
+  socket.once("error", onError);
+  socket.once(event, onConnect);
+};
 
 const withTimeout = async (promise, milliseconds, message) => {
   let timer;
@@ -62,10 +104,12 @@ const getTransporter = () => {
     ? process.env.SMTP_SECURE.toLowerCase() === "true"
     : port === 465;
 
+  const forceIpv4 = process.env.SMTP_FORCE_IPV4?.toLowerCase() !== "false";
   transporter ??= nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port,
     secure,
+    ...(forceIpv4 ? { getSocket: createIpv4Socket } : {}),
     // Prevent a broken SMTP route from leaving password recovery pending forever.
     connectionTimeout: Number(process.env.SMTP_CONNECTION_TIMEOUT_MS || 10000),
     greetingTimeout: Number(process.env.SMTP_GREETING_TIMEOUT_MS || 10000),

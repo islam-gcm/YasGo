@@ -60,6 +60,7 @@ VAPID_SUBJECT=mailto:admin@yasgo.com
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465
 SMTP_SECURE=true
+SMTP_FORCE_IPV4=true
 SMTP_USER=<gmail mailbox>
 SMTP_PASSWORD=<gmail app password, not the normal account password>
 EMAIL_FROM=YasGo <same mailbox or a verified sender>
