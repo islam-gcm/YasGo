@@ -207,6 +207,7 @@ export function Status({ value }: { value: string }) {
     "declined",
     "cancelled",
     "expired",
+    "no_drivers",
     "inactive",
   ].includes(normalized);
   return (

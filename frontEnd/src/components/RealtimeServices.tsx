@@ -24,10 +24,11 @@ const OTHER_EVENTS = [
   "request.match.created",
   "request.cancelled",
   "review.created",
+  "driver.approved",
 ];
 
 export default function RealtimeServices() {
-  const { account } = useAuth();
+  const { account, refreshAccount } = useAuth();
   const accountId = account?.id;
   const accountRole = account?.role;
   const { toast } = useToast();
@@ -36,7 +37,8 @@ export default function RealtimeServices() {
       null,
     ),
     lastSent = useRef(0),
-    sending = useRef(false);
+    sending = useRef(false),
+    locationErrorShown = useRef(false);
   useEffect(() => {
     const token = tokenStore.get();
     if (!accountId || !token) return;
@@ -57,6 +59,14 @@ export default function RealtimeServices() {
             ? "A new offer is waiting."
             : "A counteroffer just arrived.",
         );
+      if (event === "driver.approved") {
+        const notification = payload as { body?: string };
+        toast(
+          notification.body ||
+            "Welcome to YasGo. Your driver account is approved.",
+        );
+        refreshAccount();
+      }
     };
     [...OFFER_EVENTS, ...DELIVERY_EVENTS, ...OTHER_EVENTS].forEach((event) =>
       socket.on(event, changed(event)),
@@ -64,7 +74,7 @@ export default function RealtimeServices() {
     return () => {
       socket.disconnect();
     };
-  }, [accountId, toast]);
+  }, [accountId, refreshAccount, toast]);
   useEffect(() => {
     if (accountRole !== "driver") return;
     let cancelled = false;
@@ -79,19 +89,28 @@ export default function RealtimeServices() {
         /* recovery poll retries */
       }
     };
+    const startTracking = (event: Event) => {
+      const nextId = (event as CustomEvent<{ deliveryId?: string }>).detail
+        ?.deliveryId;
+      if (nextId) setDeliveryId(nextId);
+      else find();
+    };
     find();
     const timer = window.setInterval(find, 30000);
     window.addEventListener("yasgo:delivery-state-changed", find);
+    window.addEventListener("yasgo:tracking-start", startTracking);
     return () => {
       cancelled = true;
       clearInterval(timer);
       window.removeEventListener("yasgo:delivery-state-changed", find);
+      window.removeEventListener("yasgo:tracking-start", startTracking);
     };
   }, [accountId, accountRole]);
   useEffect(() => {
     if (!deliveryId || !navigator.geolocation) return;
     lastPosition.current = null;
     lastSent.current = 0;
+    locationErrorShown.current = false;
     const watch = navigator.geolocation.watchPosition(
       async (position) => {
         const next = {
@@ -132,10 +151,19 @@ export default function RealtimeServices() {
           sending.current = false;
         }
       },
-      () => {},
+      (error) => {
+        if (locationErrorShown.current) return;
+        locationErrorShown.current = true;
+        toast(
+          error.code === error.PERMISSION_DENIED
+            ? "Allow location access to share the delivery automatically."
+            : "Live location is temporarily unavailable. Keep this app open and try again.",
+          "error",
+        );
+      },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
     );
     return () => navigator.geolocation.clearWatch(watch);
-  }, [deliveryId]);
+  }, [deliveryId, toast]);
   return null;
 }

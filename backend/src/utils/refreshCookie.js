@@ -1,11 +1,21 @@
 const refreshCookieName = process.env.REFRESH_COOKIE_NAME || "yasgo_refresh";
 
-const baseOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/api/v1/auth",
-});
+const allowedSameSiteValues = new Set(["lax", "strict", "none"]);
+
+const refreshCookieSameSite = () => {
+  const configured = process.env.REFRESH_COOKIE_SAME_SITE?.toLowerCase();
+  return allowedSameSiteValues.has(configured) ? configured : "lax";
+};
+
+const baseOptions = () => {
+  const sameSite = refreshCookieSameSite();
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production" || sameSite === "none",
+    sameSite,
+    path: "/api/v1/auth",
+  };
+};
 
 const setRefreshCookie = (res, token, expiresAt) => {
   res.cookie(refreshCookieName, token, {

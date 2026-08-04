@@ -22,6 +22,20 @@ const deliveryRequestSchema = new mongoose.Schema(
     requiresRefrigeration: { type: Boolean, required: true, default: false },
     imageFile: { type: mongoose.Schema.Types.ObjectId, ref: "FileAsset" },
     preferredDate: { type: Date, required: true },
+    publicationMode: {
+      type: String,
+      enum: ["now", "scheduled"],
+      default: "scheduled",
+      index: true,
+    },
+    publishedAt: { type: Date, default: Date.now, index: true },
+    matchingExpiresAt: { type: Date, index: true },
+    matchingStatus: {
+      type: String,
+      enum: ["open", "no_drivers"],
+      default: "open",
+      index: true,
+    },
     status: {
       type: String,
       enum: ["pending", "negotiating", "accepted", "cancelled"],

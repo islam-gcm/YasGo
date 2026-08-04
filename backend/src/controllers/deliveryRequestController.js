@@ -12,6 +12,10 @@ const {
   findWilaya,
 } = require("../services/resourceService");
 const { sendPushToUser } = require("../services/pushService");
+const {
+  immediateRequestExpiry,
+  tripDateWindowForRequest,
+} = require("../services/matchingService");
 
 const requestPopulate = [
   { path: "pickup.wilaya", select: "code nameAr nameFr center" },
@@ -31,7 +35,11 @@ const notifyMatchingDrivers = async (deliveryRequest) => {
   const filter = {
     status: "active",
     "departure.wilaya": pickupWilayaId,
-    departureAt: { $lte: deliveryRequest.preferredDate },
+    ...(deliveryRequest.publicationMode === "now"
+      ? {}
+      : {
+          departureAt: tripDateWindowForRequest(deliveryRequest.preferredDate),
+        }),
     $or: [
       { arrival: { $exists: false } },
       { "arrival.wilaya": destinationWilayaId },
@@ -91,6 +99,7 @@ const notifyMatchingDrivers = async (deliveryRequest) => {
 
 const createDeliveryRequest = async (req, res) => {
   const input = req.validated.body;
+  const publishedAt = new Date();
   if (input.imageFileId)
     await findOwnedFile(req.user.id, input.imageFileId, "product_image");
   const [pickup, destination] = await Promise.all([
@@ -108,6 +117,12 @@ const createDeliveryRequest = async (req, res) => {
     requiresRefrigeration: input.requiresRefrigeration,
     imageFile: input.imageFileId,
     preferredDate: input.preferredDate,
+    publicationMode: input.publicationMode,
+    publishedAt,
+    matchingExpiresAt:
+      input.publicationMode === "now"
+        ? immediateRequestExpiry(publishedAt)
+        : undefined,
   });
   await deliveryRequest.populate(requestPopulate);
   notifyMatchingDrivers(deliveryRequest).catch(() => {});
@@ -115,6 +130,16 @@ const createDeliveryRequest = async (req, res) => {
 };
 
 const listMyDeliveryRequests = async (req, res) => {
+  await DeliveryRequest.updateMany(
+    {
+      sender: req.user.id,
+      status: "pending",
+      publicationMode: "now",
+      matchingStatus: { $ne: "no_drivers" },
+      matchingExpiresAt: { $lte: new Date() },
+    },
+    { $set: { matchingStatus: "no_drivers" } },
+  );
   const { page, limit, skip } = getPagination(req.query);
   const filter = { sender: req.user.id };
   if (req.query.status) filter.status = req.query.status;

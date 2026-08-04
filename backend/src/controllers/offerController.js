@@ -8,6 +8,7 @@ const {
   calculatePriceEstimate,
   splitAmount,
 } = require("../services/pricingService");
+const { immediateRequestWaitMinutes } = require("../services/matchingService");
 
 const offerTtlMilliseconds = () =>
   Number(process.env.OFFER_TTL_HOURS || 24) * 60 * 60 * 1000;
@@ -130,6 +131,20 @@ const createInitialOffer = async (req, res) => {
     tripId: input.tripId,
     driverId: req.user.id,
   });
+  if (
+    deliveryRequest.status === "pending" &&
+    deliveryRequest.publicationMode === "now" &&
+    deliveryRequest.matchingExpiresAt &&
+    deliveryRequest.matchingExpiresAt <= new Date()
+  ) {
+    deliveryRequest.matchingStatus = "no_drivers";
+    await deliveryRequest.save();
+    throw new ApiError(
+      409,
+      "MATCHING_WINDOW_EXPIRED",
+      `No drivers nearby after ${immediateRequestWaitMinutes()} minutes. Try publishing this request again for a later pickup time.`,
+    );
+  }
   if (input.amountDA < estimate.minimum || input.amountDA > estimate.maximum) {
     throw new ApiError(
       422,
@@ -441,6 +456,12 @@ const decideOffer = async (req, res) => {
       offer: serializeOffer(accepted),
       delivery: deliveryData,
     };
+    emitToAccount(deliveryRequest.sender, "offer.updated", publicData);
+    emitToAccount(offer.driver, "offer.updated", {
+      offer: serializeOffer(accepted, true),
+      delivery: deliveryData,
+    });
+    emitToRequest(deliveryRequest.id, "offer.updated", publicData);
     emitToAccount(deliveryRequest.sender, "delivery.created", publicData);
     emitToAccount(offer.driver, "delivery.created", {
       offer: serializeOffer(accepted, true),

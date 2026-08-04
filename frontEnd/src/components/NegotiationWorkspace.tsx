@@ -196,6 +196,17 @@ export function NegotiationProvider({
   const pendingCount = offers.filter(
     (item) => item.status === "pending",
   ).length;
+  const accepted = visible.some((item) => item.status === "accepted");
+  useEffect(() => {
+    if (
+      countering &&
+      !offers.some(
+        (item) => item.id === countering.id && item.status === "pending",
+      )
+    ) {
+      setCountering(null);
+    }
+  }, [countering, offers]);
   async function initial() {
     if (!target.requestId || !target.tripId) return;
     setBusy(true);
@@ -267,6 +278,7 @@ export function NegotiationProvider({
     account?.role === "driver" &&
     target.requestId &&
     target.tripId &&
+    !accepted &&
     !visible.some((item) => item.status === "pending");
   const title =
     target.title ||
@@ -344,7 +356,7 @@ export function NegotiationProvider({
                     )}
                   </section>
                 )}
-                {countering && (
+                {countering && !accepted && (
                   <section className="negotiation-compose is-counter">
                     <div>
                       <ArrowDownUp />
@@ -456,6 +468,15 @@ export function NegotiationProvider({
                       }
                     />
                   )
+                )}
+                {accepted && (
+                  <div className="negotiation-accepted" role="status">
+                    <Check />
+                    <div>
+                      <strong>Offer accepted</strong>
+                      <span>This negotiation is closed for both participants.</span>
+                    </div>
+                  </div>
                 )}
               </div>
             </motion.aside>

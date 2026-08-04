@@ -2,6 +2,9 @@ const http = require("node:http");
 const { app } = require("./app");
 const { connectDatabase, disconnectDatabase } = require("./config/database");
 const { seedWilayas } = require("./seeds/seedDatabase");
+const {
+  normalizeLegacyDeliveryRequests,
+} = require("./services/deliveryRequestMigrationService");
 const { initializeSocket } = require("./socket");
 
 let server;
@@ -10,6 +13,7 @@ const port = Number(process.env.PORT || 5000);
 const start = async () => {
   await connectDatabase();
   await seedWilayas();
+  await normalizeLegacyDeliveryRequests();
   server = http.createServer(app);
   initializeSocket(server);
   server.listen(port, () => {

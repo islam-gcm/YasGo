@@ -1,10 +1,10 @@
 <mxfile host="65bd71144e" compressed="false">
     <diagram id="overview" name="1 - System Overview">
-        <mxGraphModel dx="686" dy="499" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+        <mxGraphModel dx="684" dy="238" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
-                <mxCell id="title1" value="YasGo&amp;nbsp;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontColor=#6817DC;" parent="1" vertex="1">
+                <mxCell id="title1" value="YasGo — Current Production Architecture (API v1)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontColor=#6817DC;" parent="1" vertex="1">
                     <mxGeometry x="40" y="50" width="760" height="45" as="geometry"/>
                 </mxCell>
                 <mxCell id="user" value="&lt;b&gt;USER&lt;/b&gt;&lt;br&gt;Creates requests&lt;br&gt;Negotiates and tracks" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=14;" parent="1" vertex="1">
@@ -16,16 +16,16 @@
                 <mxCell id="admin" value="&lt;b&gt;ADMIN&lt;/b&gt;&lt;br&gt;Approves drivers&lt;br&gt;Manages platform" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;strokeWidth=2;fontColor=#333333;fontSize=14;" parent="1" vertex="1">
                     <mxGeometry x="45" y="485" width="180" height="105" as="geometry"/>
                 </mxCell>
-                <mxCell id="web" value="&lt;b&gt;MOBILE-FIRST WEB APP&lt;/b&gt;&lt;br&gt;&lt;br&gt;User interface&lt;br&gt;Driver interface&lt;br&gt;Admin dashboard&lt;br&gt;&lt;br&gt;Responsive maps and real-time updates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=15;" parent="1" vertex="1">
+                <mxCell id="web" value="&lt;b&gt;REACT MOBILE-FIRST WEB APP&lt;/b&gt;&lt;br&gt;&lt;br&gt;Customer workspace&lt;br&gt;Driver request radar&lt;br&gt;Admin dashboard&lt;br&gt;&lt;br&gt;Leaflet road maps, one-screen negotiation and automatic tracking" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=15;" parent="1" vertex="1">
                     <mxGeometry x="300" y="225" width="245" height="265" as="geometry"/>
                 </mxCell>
-                <mxCell id="api" value="&lt;b&gt;BACKEND API&lt;/b&gt;&lt;br&gt;Authentication, password recovery, uploads, validation and role access" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FF2475;strokeColor=#CF1456;strokeWidth=2;fontColor=#FFFFFF;fontSize=15;" parent="1" vertex="1">
+                <mxCell id="api" value="&lt;b&gt;EXPRESS API v1&lt;/b&gt;&lt;br&gt;JWT + rotating refresh, Zod validation, uploads, role and participant authorization" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FF2475;strokeColor=#CF1456;strokeWidth=2;fontColor=#FFFFFF;fontSize=15;" parent="1" vertex="1">
                     <mxGeometry x="630" y="265" width="245" height="95" as="geometry"/>
                 </mxCell>
-                <mxCell id="realtime" value="&lt;b&gt;SOCKET.IO CHANNEL&lt;/b&gt;&lt;br&gt;Access-token handshake + authorized request/delivery rooms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=14;" parent="1" vertex="1">
+                <mxCell id="realtime" value="&lt;b&gt;SOCKET.IO + WEB PUSH&lt;/b&gt;&lt;br&gt;Authorized account/request/delivery rooms; match, offer, approval and tracking events" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=14;" parent="1" vertex="1">
                     <mxGeometry x="630" y="400" width="245" height="80" as="geometry"/>
                 </mxCell>
-                <mxCell id="maps" value="&lt;b&gt;MAP / DISTANCE SERVICE&lt;/b&gt;&lt;br&gt;Coordinates, kilometres and sorting" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=14;" parent="1" vertex="1">
+                <mxCell id="maps" value="&lt;b&gt;OSRM ROUTING + LEAFLET&lt;/b&gt;&lt;br&gt;Road-following geometry and distance; GeoJSON points and proximity ranking" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=14;" parent="1" vertex="1">
                     <mxGeometry x="630" y="130" width="245" height="80" as="geometry"/>
                 </mxCell>
                 <mxCell id="modules" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#C8B4F3;strokeWidth=2;" parent="1" vertex="1">
@@ -40,31 +40,31 @@
                 <mxCell id="m2" value="Driver Approval &amp; Vehicles" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="1150" y="170" width="145" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="m3" value="Delivery Requests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
+                <mxCell id="m3" value="Requests + Publication Windows" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="995" y="245" width="145" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="m4" value="Trips &amp; Matching" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
+                <mxCell id="m4" value="Area Trips + Live Matching" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="1150" y="245" width="145" height="55" as="geometry"/>
                 </mxCell>
                 <mxCell id="m5" value="Price Range &amp; 80/20 Split" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="995" y="320" width="145" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="m6" value="Offers &amp; Counteroffers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
+                <mxCell id="m6" value="Final Offers + Counter Chain" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="1150" y="320" width="145" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="m7" value="Tracking &amp; Arrival Geofence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
+                <mxCell id="m7" value="Auto Tracking + Arrival Geofence" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="995" y="395" width="145" height="55" as="geometry"/>
                 </mxCell>
                 <mxCell id="m8" value="Ratings &amp; Reviews" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="1150" y="395" width="145" height="55" as="geometry"/>
                 </mxCell>
-                <mxCell id="m9" value="Admin Audit Log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;fontColor=#333333;fontSize=13;" parent="1" vertex="1">
+                <mxCell id="m9" value="Admin Review, Clearer Upload Requests &amp; Audit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;fontColor=#333333;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="995" y="470" width="300" height="55" as="geometry"/>
                 </mxCell>
                 <mxCell id="formula" value="Price inputs: capacity + vehicle year + trip km + day/night + refrigeration requirement" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFBEA;strokeColor=#D6B656;fontColor=#5C4A13;fontSize=12;" parent="1" vertex="1">
                     <mxGeometry x="995" y="540" width="300" height="38" as="geometry"/>
                 </mxCell>
-                <mxCell id="db" value="&lt;b&gt;APPLICATION DATABASE&lt;/b&gt;&lt;br&gt;Accounts, rotating refresh sessions, file metadata, requests, expiring offers, deliveries and audit" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
+                <mxCell id="db" value="&lt;b&gt;MONGODB / MONGOOSE&lt;/b&gt;&lt;br&gt;Startup migration normalizes legacy request publication fields; indexed operational data" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="1" vertex="1">
                     <mxGeometry x="645" y="570" width="215" height="120" as="geometry"/>
                 </mxCell>
                 <mxCell id="files" value="&lt;b&gt;FILE STORAGE&lt;/b&gt;&lt;br&gt;Public images + private driver documents; MongoDB keeps FileAsset metadata" style="shape=folder;tabWidth=45;tabHeight=18;tabPosition=left;html=1;whiteSpace=wrap;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="1" vertex="1">
@@ -103,11 +103,14 @@
                 <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#555555;strokeWidth=2;" parent="1" source="wilayas" target="db" edge="1">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
+                <mxCell id="teamOverview" value="YasGo Engineering — Gacem Mohamed Islam · Belharche Haithem · Djelloul · Youcef · Achour — @yasgo.com" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#C8B4F3;fontColor=#2D1457;fontSize=12;align=center;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="790" width="1120" height="45" as="geometry"/>
+                </mxCell>
             </root>
         </mxGraphModel>
     </diagram>
     <diagram id="workflow" name="2 - Core Workflow">
-        <mxGraphModel dx="686" dy="499" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="900" math="0" shadow="0">
+        <mxGraphModel dx="684" dy="238" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="900" math="0" shadow="0">
             <root>
                 <mxCell id="w0"/>
                 <mxCell id="w1" parent="w0"/>
@@ -120,28 +123,28 @@
                 <mxCell id="wa" value="Driver uploads licence, casier judiciaire and carte grise files, then submits vehicle information including refrigeration capability" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="45" y="130" width="250" height="95" as="geometry"/>
                 </mxCell>
-                <mxCell id="wb" value="Admin manually reviews application" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;strokeWidth=2;fontColor=#333333;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="wb" value="Admin reviews files; may request a clearer licence, criminal record or vehicle registration" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F6F6F8;strokeColor=#555555;strokeWidth=2;fontColor=#333333;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="345" y="130" width="210" height="95" as="geometry"/>
                 </mxCell>
                 <mxCell id="wc" value="Approved?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="610" y="135" width="125" height="85" as="geometry"/>
                 </mxCell>
-                <mxCell id="wd" value="Driver becomes active" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="wd" value="Driver approved + one-time welcome realtime/push notification" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="790" y="130" width="190" height="95" as="geometry"/>
                 </mxCell>
-                <mxCell id="wreject" value="Rejected / remains inactive" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=12;" parent="w1" vertex="1">
+                <mxCell id="wreject" value="Changes requested / rejected; driver returns directly to the missing setup step" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;fontColor=#5A1640;fontSize=12;" parent="w1" vertex="1">
                     <mxGeometry x="585" y="275" width="175" height="60" as="geometry"/>
                 </mxCell>
                 <mxCell id="phase2" value="REQUEST, MATCHING AND NEGOTIATION" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=14;fontStyle=1;fontColor=#6817DC;" parent="w1" vertex="1">
                     <mxGeometry x="45" y="380" width="500" height="30" as="geometry"/>
                 </mxCell>
-                <mxCell id="we" value="User creates delivery request and specifies whether refrigeration is required" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="we" value="User publishes immediately: NOW is matchable for 30 min; future requests are public immediately" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="45" y="425" width="180" height="80" as="geometry"/>
                 </mxCell>
-                <mxCell id="wf" value="Driver sets departure, optional arrival, date and shift" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="wf" value="Driver selects departure wilaya, optional destination, date and shift; no exact pickup required" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="275" y="425" width="205" height="80" as="geometry"/>
                 </mxCell>
-                <mxCell id="wg" value="System filters by capacity, destination and refrigeration, then sorts nearest to furthest" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="wg" value="System filters active requests by area, capacity, refrigeration and timing; ranks from live driver location when fresh" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="530" y="425" width="210" height="80" as="geometry"/>
                 </mxCell>
                 <mxCell id="wh" value="Price band is calculated; driver selects offer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
@@ -159,13 +162,13 @@
                 <mxCell id="wofferLifecycle" value="Offer lifecycle: pending offers expire after 24 h; accepting supersedes competitors; cancelling a request closes its pending offers." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCFBFF;strokeColor=#9B78E4;fontColor=#2D1457;fontSize=12;" parent="w1" vertex="1">
                     <mxGeometry x="790" y="645" width="600" height="35" as="geometry"/>
                 </mxCell>
-                <mxCell id="wk" value="Accepted delivery" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="wk" value="Accepted for both parties; negotiation locks and one delivery is created" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="1240" y="425" width="165" height="80" as="geometry"/>
                 </mxCell>
                 <mxCell id="phase3" value="DELIVERY AND COMPLETION" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=14;fontStyle=1;fontColor=#6817DC;" parent="w1" vertex="1">
                     <mxGeometry x="45" y="690" width="430" height="30" as="geometry"/>
                 </mxCell>
-                <mxCell id="wl" value="Picked up" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
+                <mxCell id="wl" value="Picked up + automatic live location sharing starts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="w1" vertex="1">
                     <mxGeometry x="45" y="740" width="145" height="70" as="geometry"/>
                 </mxCell>
                 <mxCell id="wm" value="In transit + live map" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="w1" vertex="1">
@@ -245,17 +248,17 @@
         </mxGraphModel>
     </diagram>
     <diagram id="data-model" name="3 - Core Data Model">
-        <mxGraphModel dx="989" dy="500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1200" math="0" shadow="0">
+        <mxGraphModel dx="684" dy="238" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1700" pageHeight="1200" math="0" shadow="0">
             <root>
                 <mxCell id="d0"/>
                 <mxCell id="d1" parent="d0"/>
                 <mxCell id="dtitle" value="YasGo — Core Data Model" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=26;fontStyle=1;fontColor=#6817DC;" parent="d1" vertex="1">
                     <mxGeometry x="40" y="25" width="700" height="45" as="geometry"/>
                 </mxCell>
-                <mxCell id="account" value="&lt;b&gt;ACCOUNT&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;role: USER | DRIVER | ADMIN&lt;br&gt;name, phone, email&lt;br&gt;password_hash&lt;br&gt;password_changed_at&lt;br&gt;reset_token_hash + expiry&lt;br&gt;auth_version&lt;br&gt;avatar_file_id&lt;br&gt;average_rating" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
+                <mxCell id="account" value="&lt;b&gt;ACCOUNT&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;role: USER | DRIVER | ADMIN&lt;br&gt;name, phone, email&lt;br&gt;password/reset/auth version&lt;br&gt;avatar_file_id&lt;br&gt;status&lt;br&gt;is_online + availability_changed_at&lt;br&gt;last_known_location + timestamp&lt;br&gt;average_rating + completed_deliveries" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="55" y="90" width="225" height="240" as="geometry"/>
                 </mxCell>
-                <mxCell id="driverProfile" value="&lt;b&gt;DRIVER PROFILE&lt;/b&gt;&lt;hr&gt;account_id&lt;br&gt;licence_number + issued_at&lt;br&gt;driver_licence_file_id&lt;br&gt;casier_number&lt;br&gt;criminal_record_file_id&lt;br&gt;approval_status&lt;br&gt;completed_deliveries" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
+                <mxCell id="driverProfile" value="&lt;b&gt;DRIVER APPLICATION&lt;/b&gt;&lt;hr&gt;driver_id + vehicle_id&lt;br&gt;licence_number + issued_at&lt;br&gt;driver_licence_file_id&lt;br&gt;casier_number&lt;br&gt;criminal_record_file_id&lt;br&gt;status incl. CHANGES_REQUESTED&lt;br&gt;requested_documents[]&lt;br&gt;review metadata" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="360" y="90" width="225" height="240" as="geometry"/>
                 </mxCell>
                 <mxCell id="vehicle" value="&lt;b&gt;VEHICLE&lt;/b&gt;&lt;hr&gt;id, driver_id&lt;br&gt;make, model, year&lt;br&gt;registration_number&lt;br&gt;capacity&lt;br&gt;has_refrigeration&lt;br&gt;carte_grise_number&lt;br&gt;registration_file_id" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
@@ -267,19 +270,19 @@
                 <mxCell id="wilaya" value="&lt;b&gt;WILAYA&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;code&lt;br&gt;name_ar&lt;br&gt;name_fr&lt;br&gt;latitude, longitude" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="1260" y="110" width="205" height="180" as="geometry"/>
                 </mxCell>
-                <mxCell id="request" value="&lt;b&gt;DELIVERY REQUEST&lt;/b&gt;&lt;hr&gt;id, user_id&lt;br&gt;departure_wilaya_id&lt;br&gt;arrival_wilaya_id&lt;br&gt;pickup / delivery location&lt;br&gt;product, category, weight, size&lt;br&gt;requires_refrigeration&lt;br&gt;preferred_date, image_file_id&lt;br&gt;status" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
+                <mxCell id="request" value="&lt;b&gt;DELIVERY REQUEST&lt;/b&gt;&lt;hr&gt;id, user_id&lt;br&gt;pickup / destination wilaya, address and GeoJSON point&lt;br&gt;product, category, weight, size&lt;br&gt;requires_refrigeration&lt;br&gt;preferred_date, image_file_id&lt;br&gt;publication_mode&lt;br&gt;published_at / matching_expires_at&lt;br&gt;matching_status&lt;br&gt;status" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="55" y="400" width="250" height="245" as="geometry"/>
                 </mxCell>
                 <mxCell id="trip" value="&lt;b&gt;DRIVER TRIP&lt;/b&gt;&lt;hr&gt;id, driver_id, vehicle_id&lt;br&gt;departure_wilaya_id&lt;br&gt;arrival_wilaya_id (optional)&lt;br&gt;departure_date&lt;br&gt;shift: DAY | NIGHT&lt;br&gt;status" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#F4EFFF;strokeColor=#6817DC;strokeWidth=2;fontColor=#2D1457;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="390" y="410" width="240" height="220" as="geometry"/>
                 </mxCell>
-                <mxCell id="offer" value="&lt;b&gt;OFFER&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;request_id, trip_id&lt;br&gt;created_by_role&lt;br&gt;amount_da + 80/20 split&lt;br&gt;status: pending / accepted /&lt;br&gt;declined / superseded / expired&lt;br&gt;expires_at&lt;br&gt;closed_at + reason" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="d1" vertex="1">
+                <mxCell id="offer" value="&lt;b&gt;OFFER&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;request_id, trip_id&lt;br&gt;driver_id, created_by_id&lt;br&gt;responds_to_id&lt;br&gt;amount_da + 80/20 split&lt;br&gt;(split visible to driver/admin only)&lt;br&gt;status: pending / accepted /&lt;br&gt;declined / superseded / expired&lt;br&gt;expires_at / closed_at + reason" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="715" y="380" width="225" height="285" as="geometry"/>
                 </mxCell>
-                <mxCell id="delivery" value="&lt;b&gt;DELIVERY&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;request_id, driver_id&lt;br&gt;accepted_offer_id&lt;br&gt;status incl. ARRIVED&lt;br&gt;arrival_radius_m&lt;br&gt;started_at, arrived_at&lt;br&gt;completed_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="d1" vertex="1">
+                <mxCell id="delivery" value="&lt;b&gt;DELIVERY&lt;/b&gt;&lt;hr&gt;id&lt;br&gt;request_id, sender_id, driver_id&lt;br&gt;trip_id, accepted_offer_id&lt;br&gt;status incl. ARRIVED&lt;br&gt;arrival_radius_m&lt;br&gt;picked_up / arrived / delivered / cancelled timestamps" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#6817DC;strokeColor=#4B0EAE;strokeWidth=2;fontColor=#FFFFFF;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="1025" y="400" width="215" height="245" as="geometry"/>
                 </mxCell>
-                <mxCell id="location" value="&lt;b&gt;LOCATION UPDATE&lt;/b&gt;&lt;hr&gt;id, delivery_id&lt;br&gt;latitude&lt;br&gt;longitude&lt;br&gt;accuracy_m&lt;br&gt;recorded_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
+                <mxCell id="location" value="&lt;b&gt;LOCATION UPDATE&lt;/b&gt;&lt;hr&gt;id, delivery_id, driver_id&lt;br&gt;GeoJSON point&lt;br&gt;accuracy_m&lt;br&gt;recorded_at&lt;br&gt;auto-published after pickup" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFF0F6;strokeColor=#FF2475;strokeWidth=2;fontColor=#5A1640;fontSize=13;" parent="d1" vertex="1">
                     <mxGeometry x="1325" y="410" width="205" height="195" as="geometry"/>
                 </mxCell>
                 <mxCell id="review" value="&lt;b&gt;REVIEW&lt;/b&gt;&lt;hr&gt;id, delivery_id&lt;br&gt;reviewer_id&lt;br&gt;reviewed_account_id&lt;br&gt;stars: 1–5&lt;br&gt;comment&lt;br&gt;created_at" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacing=10;fillColor=#FFFBEA;strokeColor=#D6B656;strokeWidth=2;fontColor=#5C4A13;fontSize=13;" parent="d1" vertex="1">

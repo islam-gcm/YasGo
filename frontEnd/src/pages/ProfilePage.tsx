@@ -29,7 +29,7 @@ import {
 } from "../components/ui";
 import { AvatarContent, AvatarEditor } from "../components/Avatar";
 import { useApiData } from "../hooks/useApiData";
-import { api, ApiError } from "../lib/api";
+import { api, ApiError, apiErrorMessage } from "../lib/api";
 import { idOf } from "../lib/format";
 import { useAuth } from "../state/AuthContext";
 import type {
@@ -65,6 +65,7 @@ export default function ProfilePage() {
   const [vehicleModal, setVehicleModal] = useState(false);
   const [appModal, setAppModal] = useState(false);
   const [guidedSetup, setGuidedSetup] = useState(false);
+  const [vehicleErrors, setVehicleErrors] = useState<Record<string, string>>({});
   const [applicationStep, setApplicationStep] = useState<"details" | "review">(
     "details",
   );
@@ -227,37 +228,82 @@ export default function ProfilePage() {
       setBusy(false);
     }
   }
+  function clearVehicleError(field: string) {
+    setVehicleErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  }
+
   async function addVehicle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
+    setVehicleErrors({});
     const data = new FormData(event.currentTarget);
     try {
-      const file = data.get("registrationFile") as File;
-      const uploaded = await api.upload(file, "vehicle_registration");
-      const response = await api.post<{ vehicle: Vehicle }>("/vehicles", {
-        make: String(data.get("make")),
-        model: String(data.get("model")),
-        year: Number(data.get("year")),
-        registrationNumber: String(data.get("registrationNumber")),
-        capacityKg: Number(data.get("capacityKg")),
-        ...(data.get("capacityVolumeM3")
-          ? { capacityVolumeM3: Number(data.get("capacityVolumeM3")) }
-          : {}),
-        hasRefrigeration: data.get("hasRefrigeration") === "on",
-        carteGriseNumber: String(data.get("carteGriseNumber")),
-        vehicleRegistrationFileId: uploaded.data.file.id,
-      });
+      const file = data.get("registrationFile");
+      if (!(file instanceof File) || !file.size) {
+        setVehicleErrors({ registrationFile: "Choose the vehicle registration file." });
+        toast("Choose the vehicle registration file.", "error");
+        return;
+      }
+      const createVehicle = (vehicleRegistrationFileId: string) =>
+        api.post<{ vehicle: Vehicle }>("/vehicles", {
+          make: String(data.get("make")).trim(),
+          model: String(data.get("model")).trim(),
+          year: Number(data.get("year")),
+          registrationNumber: String(data.get("registrationNumber"))
+            .trim()
+            .toUpperCase(),
+          capacityKg: Number(data.get("capacityKg")),
+          ...(data.get("capacityVolumeM3")
+            ? { capacityVolumeM3: Number(data.get("capacityVolumeM3")) }
+            : {}),
+          hasRefrigeration: data.get("hasRefrigeration") === "on",
+          carteGriseNumber: String(data.get("carteGriseNumber"))
+            .trim()
+            .toUpperCase(),
+          vehicleRegistrationFileId,
+        });
+      let uploaded = await api.upload(file, "vehicle_registration");
+      let response;
+      try {
+        response = await createVehicle(uploaded.data.file.id);
+      } catch (cause) {
+        const fileReferenceFailed =
+          cause instanceof ApiError &&
+          (cause.code === "INVALID_FILE" ||
+            cause.details?.some(
+              (detail) => detail.field === "vehicleRegistrationFileId",
+            ));
+        if (!fileReferenceFailed) throw cause;
+        uploaded = await api.upload(file, "vehicle_registration");
+        response = await createVehicle(uploaded.data.file.id);
+      }
       toast("Vehicle added.");
+      setVehicleErrors({});
       setVehicleModal(false);
       vehicles.setData((current) => ({
         vehicles: [response.data.vehicle, ...current.vehicles],
       }));
       if (guidedSetup) openApplication();
     } catch (cause) {
-      toast(
-        cause instanceof ApiError ? cause.message : "Unable to add vehicle.",
-        "error",
-      );
+      if (cause instanceof ApiError && Array.isArray(cause.details)) {
+        const fieldMap: Record<string, string> = {
+          vehicleRegistrationFileId: "registrationFile",
+        };
+        setVehicleErrors(
+          Object.fromEntries(
+            cause.details.map((detail) => [
+              fieldMap[detail.field] || detail.field,
+              detail.message,
+            ]),
+          ),
+        );
+      }
+      toast(apiErrorMessage(cause, "Unable to add vehicle."), "error");
     } finally {
       setBusy(false);
     }
@@ -551,30 +597,30 @@ export default function ProfilePage() {
       >
         <form className="simple-form" onSubmit={addVehicle}>
           <div className="inline-fields">
-            <Field label="Make">
-              <input name="make" placeholder="Renault" required />
+            <Field label="Make" error={vehicleErrors.make}>
+              <input name="make" placeholder="Renault" required onChange={() => clearVehicleError("make")} />
             </Field>
-            <Field label="Model">
-              <input name="model" placeholder="Master" required />
+            <Field label="Model" error={vehicleErrors.model}>
+              <input name="model" placeholder="Master" required onChange={() => clearVehicleError("model")} />
             </Field>
           </div>
           <div className="inline-fields">
-            <Field label="Year">
+            <Field label="Year" error={vehicleErrors.year}>
               <input
                 name="year"
                 type="number"
                 min="1980"
-                max={new Date().getFullYear()}
+                max={new Date().getFullYear() + 1}
                 required
               />
             </Field>
-            <Field label="Registration">
-              <input name="registrationNumber" required />
+            <Field label="Registration" error={vehicleErrors.registrationNumber}>
+              <input name="registrationNumber" minLength={3} required onChange={() => clearVehicleError("registrationNumber")} />
             </Field>
           </div>
           <div className="inline-fields">
-            <Field label="Capacity (kg)">
-              <input name="capacityKg" type="number" min="1" required />
+            <Field label="Capacity (kg)" error={vehicleErrors.capacityKg}>
+              <input name="capacityKg" type="number" min="1" required onChange={() => clearVehicleError("capacityKg")} />
             </Field>
             <Field label="Volume (m³)">
               <input
@@ -585,10 +631,10 @@ export default function ProfilePage() {
               />
             </Field>
           </div>
-          <Field label="Carte grise number">
-            <input name="carteGriseNumber" required />
+          <Field label="Carte grise number" error={vehicleErrors.carteGriseNumber}>
+            <input name="carteGriseNumber" minLength={2} required onChange={() => clearVehicleError("carteGriseNumber")} />
           </Field>
-          <Field label="Vehicle registration file">
+          <Field label="Vehicle registration file" error={vehicleErrors.registrationFile}>
             <FileUpload
               name="registrationFile"
               accept="image/jpeg,image/png,image/webp,application/pdf"

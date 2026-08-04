@@ -44,6 +44,10 @@ export interface DeliveryRequest {
   weightKg: number;
   requiresRefrigeration: boolean;
   preferredDate: string;
+  publicationMode?: "now" | "scheduled";
+  publishedAt?: string;
+  matchingExpiresAt?: string;
+  matchingStatus?: "open" | "no_drivers";
   status: string;
   createdAt?: string;
 }

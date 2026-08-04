@@ -2,6 +2,10 @@
 
 This document defines the REST API for the YasGo mobile-first web application. It follows the approved UML and MongoDB database design.
 
+The importable Swagger source of truth is [`../openapi.yaml`](../openapi.yaml).
+
+YasGo engineering team: Gacem Mohamed Islam (`gacem.mohamed.islam@yasgo.com`), Belharche Haithem (`belharche.haithem@yasgo.com`), Djelloul (`djelloul@yasgo.com`), Youcef (`youcef@yasgo.com`), and Achour (`achour@yasgo.com`).
+
 The API supports three roles:
 
 - `user`: creates delivery requests, negotiates offers, tracks deliveries, and reviews drivers.
@@ -62,12 +66,14 @@ The API never returns:
 ```json
 {
   "success": true,
-  "data": [],
-  "pagination": {
-    "page": 1,
-    "limit": 20,
-    "totalItems": 42,
-    "totalPages": 3
+  "data": {
+    "items": [],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "total": 42,
+      "pages": 3
+    }
   }
 }
 ```
@@ -794,11 +800,19 @@ Request:
   },
   "requiresRefrigeration": true,
   "imageFileId": "66b100000000000000000004",
+  "publicationMode": "now",
   "preferredDate": "2026-07-18T08:00:00.000Z"
 }
 ```
 
 `requiresRefrigeration` defaults to `false`. When it is `true`, only trips using refrigerated vehicles can match the request or calculate a price for it.
+
+`publicationMode` controls matching availability, not whether the request is visible yet:
+
+- `now`: published immediately and matchable for 30 minutes. If no driver engages during that window, `matchingStatus` becomes `no_drivers`.
+- `scheduled`: also published immediately, while `preferredDate` remains the pickup-time target used for compatibility.
+
+The pickup time may be the current minute or a future minute, never an earlier one. “Use my current location” applies only to pickup and the client derives its wilaya automatically. Labels are displayed as `wilaya, landmark → wilaya, landmark`.
 
 Response: `201 Created` with status `pending`.
 
@@ -947,11 +961,13 @@ GET /api/v1/driver-trips/:tripId/matches?page=1&limit=20
 
 Access: Online trip owner.
 
-Results are limited to pickups in the trip's starting wilaya and sorted by
-approximate distance from that wilaya's centre. When the trip has an arrival,
-destination compatibility is also considered. A request requiring refrigeration
-is returned only when the trip's vehicle has refrigeration equipment. Requests
-scheduled before the trip departure are excluded.
+Results are limited to pickups in the trip's starting wilaya. When the trip has
+an arrival, destination compatibility is also considered; otherwise the trip is
+open-destination. Capacity and refrigeration are enforced. Immediate requests
+remain eligible throughout their 30-minute publication window, while scheduled
+requests use the configured departure-date compatibility window. Results are
+ranked from the driver's fresh live location when available, otherwise from the
+canonical departure-wilaya centre.
 
 If the driver is offline, the endpoint returns:
 
@@ -1215,7 +1231,7 @@ After acceptance, the response can include the operational information needed by
 - Public profile details.
 - Vehicle summary.
 - Pickup and destination.
-- Accepted total and 80/20 split.
+- Accepted total for both participants. The 80/20 driver/YasGo split is returned only to drivers and admins, never to customers.
 - Current delivery status.
 - Latest tracking timestamp.
 
@@ -1426,7 +1442,17 @@ Reject:
 }
 ```
 
-The server records `reviewedBy`, `reviewedAt`, and an AuditLog entry.
+Request clearer files:
+
+```json
+{
+  "status": "changes_requested",
+  "decisionNote": "Please upload a sharper licence photo.",
+  "requestedDocuments": ["driver_license"]
+}
+```
+
+The server records `reviewedBy`, `reviewedAt`, requested document types, and an AuditLog entry. Approval also sends the driver a one-time `driver.approved` welcome event and Web Push notification.
 
 ### List accounts
 
@@ -1497,7 +1523,7 @@ Audit entries are created automatically. There is no public endpoint for creatin
 ### Driver application
 
 ```text
-pending | approved | rejected
+pending | approved | changes_requested | rejected
 ```
 
 ### Driver trip
@@ -1649,6 +1675,7 @@ After reconnection, the account room is restored automatically. The client must 
 | `delivery.status.updated` | Both participants | Pickup, transit, delivery, or cancellation status changed. |
 | `delivery.location.updated` | Participating user | Driver location changed. |
 | `delivery.arrival-eligibility.updated` | Assigned driver | The Arrived button became enabled or disabled. |
+| `driver.approved` | Newly approved driver | One-time welcome message confirming that trips and delivery requests are now available. |
 | `review.created` | Reviewed account | A review was submitted. |
 | `request.match` | Matching drivers (Web Push payload type) | Offline notification for a new compatible request. |
 

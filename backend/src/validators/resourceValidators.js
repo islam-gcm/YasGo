@@ -26,15 +26,36 @@ const tripArea = z
   .strict()
   .transform(({ wilayaCode }) => ({ wilayaCode }));
 
+const maximumVehicleYear = new Date().getFullYear() + 1;
+
 const vehicleFields = {
-  make: z.string().trim().min(1).max(80),
-  model: z.string().trim().min(1).max(80),
-  year: z.number().int().min(1980).max(new Date().getFullYear()),
-  registrationNumber: z.string().trim().min(3).max(80),
-  capacityKg: z.number().positive().max(100000),
-  capacityVolumeM3: z.number().positive().max(1000).optional(),
+  make: z.string().trim().min(1, "Enter the vehicle make.").max(80),
+  model: z.string().trim().min(1, "Enter the vehicle model.").max(80),
+  year: z
+    .number({ error: "Enter a valid vehicle year." })
+    .int("Enter a whole vehicle year.")
+    .min(1980, "Vehicle year must be 1980 or newer.")
+    .max(maximumVehicleYear, `Vehicle year cannot be later than ${maximumVehicleYear}.`),
+  registrationNumber: z
+    .string()
+    .trim()
+    .min(3, "Registration number must contain at least 3 characters.")
+    .max(80),
+  capacityKg: z
+    .number({ error: "Enter the vehicle capacity in kilograms." })
+    .positive("Vehicle capacity must be greater than zero.")
+    .max(100000),
+  capacityVolumeM3: z
+    .number({ error: "Enter a valid volume." })
+    .positive("Vehicle volume must be greater than zero.")
+    .max(1000)
+    .optional(),
   hasRefrigeration: z.boolean().default(false),
-  carteGriseNumber: z.string().trim().min(2).max(100),
+  carteGriseNumber: z
+    .string()
+    .trim()
+    .min(2, "Carte grise number must contain at least 2 characters.")
+    .max(100),
   vehicleRegistrationFileId: objectId,
 };
 
@@ -92,6 +113,7 @@ const deliveryRequestFields = {
   dimensions,
   requiresRefrigeration: z.boolean().default(false),
   imageFileId: objectId.optional(),
+  publicationMode: z.enum(["now", "scheduled"]).default("scheduled"),
   preferredDate: currentOrFutureDate("Pickup time cannot be in the past."),
 };
 

@@ -31,9 +31,19 @@ export default function OffersPage() {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const refresh = () => reloadOffers();
-    window.addEventListener("yasgo:offer-changed", refresh);
-    return () => window.removeEventListener("yasgo:offer-changed", refresh);
+    const events = ["yasgo:offer-changed", "yasgo:delivery-state-changed"];
+    events.forEach((event) => window.addEventListener(event, refresh));
+    return () =>
+      events.forEach((event) => window.removeEventListener(event, refresh));
   }, [reloadOffers]);
+  useEffect(() => {
+    if (
+      counter &&
+      !items.some((item) => item.id === counter.id && item.status === "pending")
+    ) {
+      closeCounter();
+    }
+  }, [counter, items]);
   async function decide(offer: Offer, status: "accepted" | "declined") {
     setBusy(true);
     try {

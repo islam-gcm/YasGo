@@ -8,6 +8,10 @@ const { distanceKm, roadDistanceKm } = require("../utils/geo");
 const { getPagination, paginated } = require("../utils/pagination");
 const { calculatePriceEstimate } = require("../services/pricingService");
 const { buildTripArea } = require("../services/resourceService");
+const {
+  requestAvailabilityFilter,
+  requestTimingFilterForTrip,
+} = require("../services/matchingService");
 
 const tripPopulate = [
   { path: "vehicle", select: "make model year registrationNumber capacityKg capacityVolumeM3 hasRefrigeration isActive" },
@@ -94,7 +98,10 @@ const listMatches = async (req, res) => {
     status: { $in: ["pending", "negotiating"] },
     weightKg: { $lte: trip.vehicle.capacityKg },
     "pickup.wilaya": trip.departure.wilaya,
-    preferredDate: { $gte: trip.departureAt },
+    $and: [
+      requestAvailabilityFilter(),
+      requestTimingFilterForTrip(trip.departureAt),
+    ],
   };
   if (!trip.vehicle.hasRefrigeration) filter.requiresRefrigeration = { $ne: true };
   if (trip.arrival?.wilaya) filter["destination.wilaya"] = trip.arrival.wilaya;

@@ -101,8 +101,19 @@ async function mockApi(
       | "rejected";
     vehicles?: Array<typeof vehicle>;
     application?: typeof driverApplication;
+    vehicleValidationFailureOnce?: boolean;
+    matchesEmptyOnce?: boolean;
+    online?: boolean;
+    offers?: Array<typeof offer>;
+    deliveryStatus?: "accepted" | "picked_up" | "in_transit";
   } = {},
 ) {
+  let vehicleCreateAttempts = 0;
+  let matchFetches = 0;
+  let offerItems = (options.offers || (role === "user" ? [offer] : [])).map(
+    (item) => ({ ...item }),
+  );
+  let deliveryStatus = options.deliveryStatus || "in_transit";
   const account = {
     id: `${role}000001`,
     fullName:
@@ -120,7 +131,7 @@ async function mockApi(
       role === "driver"
         ? options.driverApprovalStatus || "approved"
         : "not_submitted",
-    isOnline: false,
+    isOnline: options.online ?? false,
     completedDeliveries: 4,
     averageRating: 4.8,
   };
@@ -128,8 +139,8 @@ async function mockApi(
     const url = new URL(route.request().url());
     const path = url.pathname.replace("/api/v1", "");
     const method = route.request().method();
+    let body: any;
     if (method !== "GET") {
-      let body: any;
       if (route.request().headers()["content-type"]?.includes("json"))
         body = route.request().postDataJSON();
       capture.posts.push({ path, body });
@@ -138,6 +149,32 @@ async function mockApi(
       items,
       pagination: { page: 1, limit: 100, total: items.length, pages: 1 },
     });
+    if (
+      path === "/vehicles" &&
+      method === "POST" &&
+      options.vehicleValidationFailureOnce &&
+      vehicleCreateAttempts++ < 2
+    ) {
+      await route.fulfill({
+        status: 422,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Request validation failed.",
+            details: [
+              {
+                field: "vehicleRegistrationFileId",
+                message:
+                  "The uploaded registration could not be verified. Upload it again.",
+              },
+            ],
+          },
+        }),
+      });
+      return;
+    }
     let data: any = {};
     if (path === "/auth/me" && method === "GET") data = { account };
     else if (path === "/auth/me" && method === "PATCH") {
@@ -175,23 +212,36 @@ async function mockApi(
           factors: { distanceKm: 423 },
         },
       };
-    else if (path.startsWith("/offers/me"))
-      data = paged(role === "user" ? [offer] : []);
+    else if (path.startsWith("/offers/me")) data = paged(offerItems);
+    else if (path.startsWith("/offers/") && method === "PATCH") {
+      const offerId = path.split("/")[2];
+      offerItems = offerItems.map((item) =>
+        item.id === offerId ? { ...item, status: body.status } : item,
+      );
+      data = {
+        offer: offerItems.find((item) => item.id === offerId),
+        ...(body.status === "accepted"
+          ? { delivery: { id: "delivery000001", status: "accepted" } }
+          : {}),
+      };
+    }
     else if (path.startsWith("/wilayas")) data = wilayas;
     else if (path.startsWith("/delivery-requests/me")) data = paged([request]);
     else if (path.startsWith(`/delivery-requests/${request.id}/offers`))
-      data = { offers: [offer] };
+      data = { offers: offerItems };
     else if (
       path === "/driver-trips/me" ||
       path.startsWith("/driver-trips/me?")
     )
       data = { trips: [trip] };
+    else if (path === "/vehicles" && method === "POST")
+      data = { vehicle: { ...vehicle, ...(body || {}), id: "vehicle-created", isActive: true } };
     else if (path === "/vehicles/me")
       data = { vehicles: options.vehicles || [vehicle] };
     else if (path === "/driver-applications/me")
       data = { application: options.application || driverApplication };
-    else if (path.includes("/matches"))
-      data = paged([
+    else if (path.includes("/matches")) {
+      const matchingItems = [
         {
           requestId: request.id,
           pickupWilaya: "Alger",
@@ -204,7 +254,9 @@ async function mockApi(
           requiresRefrigeration: false,
           preferredDate: request.preferredDate,
         },
-      ]);
+      ];
+      data = paged(options.matchesEmptyOnce && matchFetches++ === 0 ? [] : matchingItems);
+    }
     else if (path === "/price-estimates")
       data = {
         estimate: {
@@ -220,24 +272,29 @@ async function mockApi(
       data = paged([
         {
           id: "delivery000001",
-          status: "in_transit",
+          status: deliveryStatus,
           request,
           sender: { fullName: "Amina Sender" },
           driver: { fullName: "Karim Driver" },
-          acceptedOffer: offer,
+          acceptedOffer: offerItems.find((item) => item.status === "accepted") || offer,
           arrivalRadiusMeters: 500,
           createdAt: request.createdAt,
         },
       ]);
-    else if (path === "/deliveries/delivery000001")
+    else if (path === "/deliveries/delivery000001" && method === "PATCH") {
+      deliveryStatus = body.status;
+      data = {
+        delivery: { id: "delivery000001", status: deliveryStatus },
+      };
+    } else if (path === "/deliveries/delivery000001")
       data = {
         delivery: {
           id: "delivery000001",
-          status: "in_transit",
+          status: deliveryStatus,
           request,
           sender: { fullName: "Amina Sender" },
           driver: { fullName: "Karim Driver" },
-          acceptedOffer: offer,
+          acceptedOffer: offerItems.find((item) => item.status === "accepted") || offer,
           arrivalRadiusMeters: 500,
         },
       };
@@ -372,6 +429,96 @@ test("customer counters from offer history with the bounded price slider", async
         item.body.amountDA === 1600,
     ),
   ).toBe(true);
+});
+
+test("accepted offer is final for the customer across both offer surfaces", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture);
+  await page.goto("/app/offers");
+  await page.getByRole("button", { name: "Accept" }).click();
+  const card = page.locator(".offer-card").first();
+  await expect(card.getByText("accepted", { exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Counter" })).toHaveCount(0);
+
+  await page.goto("/app/requests");
+  await page.getByRole("button", { name: /Negotiate/ }).click();
+  const dialog = page.getByRole("dialog", { name: /Offers:/ });
+  await expect(dialog.getByText("Offer accepted", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Counter" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Send offer" })).toHaveCount(0);
+});
+
+test("accepted offer is final for the driver", async ({ page }) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture, {
+    offers: [{ ...offer, status: "accepted" }],
+  });
+  await page.goto("/app/offers");
+  const card = page.locator(".offer-card").first();
+  await expect(card.getByText("accepted", { exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Counter" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Accept" })).toHaveCount(0);
+});
+
+test("vehicle registration recovers from a transient validation response", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture, {
+    driverApprovalStatus: "not_submitted",
+    vehicles: [],
+    vehicleValidationFailureOnce: true,
+  });
+  await page.goto("/app/profile?driverSetup=true");
+  const dialog = page.getByRole("dialog", { name: "Add a vehicle" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Make").fill("Renault");
+  await dialog.getByLabel("Model").fill("Master");
+  await dialog.getByLabel("Year").fill("2022");
+  await dialog.getByRole("textbox", { name: "Registration", exact: true }).fill("00116-987-16");
+  await dialog.getByLabel("Capacity (kg)").fill("1400");
+  await dialog.getByLabel("Carte grise number").fill("CG-987");
+  await dialog.getByLabel("Vehicle registration file").setInputFiles({
+    name: "registration.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("registration"),
+  });
+  await dialog.getByRole("button", { name: "Save vehicle & continue" }).click();
+  await expect(
+    dialog.getByText("The uploaded registration could not be verified. Upload it again."),
+  ).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Save vehicle & continue" }).click();
+  await expect(page.getByRole("dialog", { name: "Driver application" })).toBeVisible();
+  expect(capture.posts.filter((item) => item.path === "/vehicles")).toHaveLength(3);
+});
+
+test("matching loads recover after a missed realtime event", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture, {
+    online: true,
+    matchesEmptyOnce: true,
+  });
+  await page.goto(`/app/trips?id=${trip.id}`);
+  await expect(page.getByRole("heading", { name: "Matching loads" })).toBeVisible();
+  await expect(page.getByText("No compatible loads yet")).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText("Port of Algiers")).toBeVisible();
+});
+
+test("driver sees matching loads without manually selecting a trip", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture, { online: true });
+  await page.goto("/app/trips");
+  await expect(page.getByRole("heading", { name: "Matching loads" })).toBeVisible();
+  await expect(page.getByText("Port of Algiers")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/app/trips\\?id=${trip.id}`));
 });
 
 test("driver prices a matching load and stays on the trip", async ({
@@ -593,6 +740,36 @@ test("live delivery uses a real map and blocks premature arrival", async ({
   });
 });
 
+test("pickup starts continuous driver location sharing automatically", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["geolocation"], {
+    origin: "http://127.0.0.1:5173",
+  });
+  await context.setGeolocation({ latitude: 36.7538, longitude: 3.0588 });
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture, { deliveryStatus: "accepted" });
+  await page.goto("/app/deliveries?id=delivery000001");
+  await page.getByRole("button", { name: "Mark Picked Up" }).click();
+  await expect
+    .poll(() =>
+      capture.posts.some(
+        (item) =>
+          item.path === "/deliveries/delivery000001/location-updates" &&
+          Array.isArray(item.body?.location?.coordinates),
+      ),
+    )
+    .toBe(true);
+  expect(
+    capture.posts.some(
+      (item) =>
+        item.path === "/deliveries/delivery000001" &&
+        item.body?.status === "picked_up",
+    ),
+  ).toBe(true);
+});
+
 test("admin audit trail is accessible and readable", async ({ page }) => {
   const capture = { posts: [] as Array<{ path: string; body: any }> };
   await mockApi(page, "admin", capture);
@@ -681,7 +858,7 @@ test("customer publishes a complete request with pickup GPS and current timing",
 
   await expect(dialog.getByText(/Alger, Grande Poste/)).toBeVisible();
   await expect(dialog.getByText(/Oran, Port of Oran/)).toBeVisible();
-  await dialog.getByRole("button", { name: "Use now" }).click();
+  await dialog.getByRole("button", { name: "Publish now" }).click();
   const pickupTime = dialog.getByLabel("Preferred pickup date & time");
   expect(new Date(await pickupTime.inputValue()).getTime()).toBeGreaterThanOrEqual(
     new Date((await pickupTime.getAttribute("min")) || "").getTime(),
@@ -716,6 +893,7 @@ test("customer publishes a complete request with pickup GPS and current timing",
   expect(new Date(created.preferredDate).getTime()).toBeGreaterThanOrEqual(
     Math.floor(Date.now() / 60_000) * 60_000,
   );
+  expect(created.publicationMode).toBe("now");
 });
 
 test("driver overview and offer history pass the route sweep", async ({

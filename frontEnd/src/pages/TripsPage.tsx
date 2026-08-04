@@ -28,6 +28,7 @@ import { api, ApiError } from "../lib/api";
 import { idOf, listFrom, locationLabel, money, shortDate } from "../lib/format";
 import type { Trip, Vehicle, Wilaya } from "../types";
 import { useNegotiation } from "../components/NegotiationWorkspace";
+import { useAuth } from '../state/AuthContext';
 
 type Match = {
   requestId: string;
@@ -67,6 +68,7 @@ const emptyTripDraft = (): TripDraft => ({
 
 export default function TripsPage() {
   const { openNegotiation } = useNegotiation();
+  const { account } = useAuth();
   const [params, setParams] = useSearchParams();
   const { toast } = useToast();
   const trips = useApiData<{ trips: Trip[] }>("/driver-trips/me", {
@@ -91,6 +93,15 @@ export default function TripsPage() {
     () => trips.data.trips.find((t) => idOf(t) === params.get("id")),
     [trips.data.trips, params],
   );
+  useEffect(() => {
+    if (tripModalOpen || trips.loading || selected?.status === "active") return;
+    const nextActiveTrip = trips.data.trips.find(
+      (trip) => trip.status === "active",
+    );
+    if (nextActiveTrip) {
+      setParams({ id: idOf(nextActiveTrip) }, { replace: true });
+    }
+  }, [selected, setParams, tripModalOpen, trips.data.trips, trips.loading]);
   const matches = useApiData<unknown>(
     selected ? `/driver-trips/${idOf(selected)}/matches?limit=50` : null,
     { items: [] },
@@ -102,6 +113,20 @@ export default function TripsPage() {
     window.addEventListener("yasgo:request-changed", refresh);
     return () => window.removeEventListener("yasgo:request-changed", refresh);
   }, [reloadMatches]);
+  useEffect(() => {
+    if (!selected || !account?.isOnline) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") reloadMatches();
+    };
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [account?.isOnline, reloadMatches, selected]);
   useEffect(() => {
     if (activeVehicles.length !== 1) return;
     setTripDraft((current) =>

@@ -7,9 +7,14 @@ const { app } = require("../src/app");
 const { AuditLog } = require("../src/models/AuditLog");
 const { DriverApplication } = require("../src/models/DriverApplication");
 const { Review } = require("../src/models/Review");
+const { DeliveryRequest } = require("../src/models/DeliveryRequest");
 const { User } = require("../src/models/User");
 const { hashPassword } = require("../src/utils/password");
+const { setIo } = require("../src/utils/realtime");
 const { seedWilayas } = require("../src/seeds/seedDatabase");
+const {
+  normalizeLegacyDeliveryRequests,
+} = require("../src/services/deliveryRequestMigrationService");
 
 let mongoServer;
 let userToken;
@@ -137,8 +142,15 @@ it("accepts the current pickup minute and rejects earlier pickup times", async (
   const current = await request(app)
     .post("/api/v1/delivery-requests")
     .set("Authorization", `Bearer ${userToken}`)
-    .send(payload(currentMinute.toISOString()));
+    .send({ ...payload(currentMinute.toISOString()), publicationMode: "now" });
   expect(current.status).toBe(201);
+  expect(current.body.data.request).toMatchObject({
+    publicationMode: "now",
+    matchingStatus: "open",
+  });
+  expect(
+    new Date(current.body.data.request.matchingExpiresAt).getTime(),
+  ).toBeGreaterThan(Date.now() + 29 * 60 * 1000);
 
   const earlierMinute = new Date(currentMinute.getTime() - 60_000);
   const past = await request(app)
@@ -152,6 +164,96 @@ it("accepts the current pickup minute and rejects earlier pickup times", async (
   });
 });
 
+it("publishes scheduled requests immediately and closes immediate matching after 30 minutes", async () => {
+  const future = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+  const scheduled = await request(app)
+    .post("/api/v1/delivery-requests")
+    .set("Authorization", `Bearer ${userToken}`)
+    .send({
+      pickup: {
+        wilayaCode: "16",
+        address: "Bab Ezzouar",
+        location: { type: "Point", coordinates: [3.1829, 36.7167] },
+      },
+      destination: {
+        wilayaCode: "31",
+        address: "Oran Station",
+        location: { type: "Point", coordinates: [-0.6308, 35.6911] },
+      },
+      productDescription: "Scheduled load visible in advance",
+      category: "merchandise",
+      weightKg: 20,
+      dimensions: { lengthCm: 30, widthCm: 30, heightCm: 30 },
+      requiresRefrigeration: false,
+      publicationMode: "scheduled",
+      preferredDate: future,
+    });
+  expect(scheduled.status).toBe(201);
+  expect(scheduled.body.data.request).toMatchObject({
+    publicationMode: "scheduled",
+    matchingStatus: "open",
+  });
+  expect(scheduled.body.data.request.publishedAt).toBeTruthy();
+  expect(scheduled.body.data.request.matchingExpiresAt).toBeUndefined();
+
+  const immediate = await request(app)
+    .post("/api/v1/delivery-requests")
+    .set("Authorization", `Bearer ${userToken}`)
+    .send({
+      pickup: {
+        wilayaCode: "16",
+        address: "Alger Centre",
+        location: { type: "Point", coordinates: [3.0588, 36.7538] },
+      },
+      destination: {
+        wilayaCode: "31",
+        address: "Oran Centre",
+        location: { type: "Point", coordinates: [-0.6417, 35.6971] },
+      },
+      productDescription: "Immediate load that will time out",
+      category: "merchandise",
+      weightKg: 20,
+      dimensions: { lengthCm: 30, widthCm: 30, heightCm: 30 },
+      requiresRefrigeration: false,
+      publicationMode: "now",
+      preferredDate: new Date().toISOString(),
+    });
+  expect(immediate.status).toBe(201);
+  await DeliveryRequest.collection.updateOne(
+    { _id: new mongoose.Types.ObjectId(immediate.body.data.request._id) },
+    {
+      $unset: {
+        publicationMode: "",
+        publishedAt: "",
+        matchingExpiresAt: "",
+        matchingStatus: "",
+      },
+    },
+  );
+  expect(await normalizeLegacyDeliveryRequests()).toBe(1);
+  const normalizedImmediate = await DeliveryRequest.findById(
+    immediate.body.data.request._id,
+  ).lean();
+  expect(normalizedImmediate).toMatchObject({
+    publicationMode: "now",
+    matchingStatus: "open",
+  });
+  expect(normalizedImmediate.matchingExpiresAt).toBeInstanceOf(Date);
+  await DeliveryRequest.updateOne(
+    { _id: immediate.body.data.request._id },
+    { $set: { matchingExpiresAt: new Date(Date.now() - 1) } },
+  );
+  const listed = await request(app)
+    .get("/api/v1/delivery-requests/me")
+    .set("Authorization", `Bearer ${userToken}`);
+  expect(listed.status).toBe(200);
+  expect(
+    listed.body.data.items.find(
+      (item) => item._id === immediate.body.data.request._id,
+    ),
+  ).toMatchObject({ matchingStatus: "no_drivers" });
+});
+
 it("supports the complete driver approval, negotiation, tracking, geofence, and review flow", async () => {
   const registrationFileId = await upload(driverToken, "vehicle_registration");
   const licenceFileId = await upload(driverToken, "driver_license");
@@ -163,7 +265,7 @@ it("supports the complete driver approval, negotiation, tracking, geofence, and 
     .send({
       make: "Renault",
       model: "Master",
-      year: 2021,
+      year: new Date().getFullYear() + 1,
       registrationNumber: "00123-116-16",
       capacityKg: 1200,
       capacityVolumeM3: 10.5,
@@ -230,6 +332,12 @@ it("supports the complete driver approval, negotiation, tracking, geofence, and 
     requestedDocuments: [],
   });
 
+  const realtimeEvents = [];
+  setIo({
+    to: (room) => ({
+      emit: (event, payload) => realtimeEvents.push({ room, event, payload }),
+    }),
+  });
   const approveRes = await request(app)
     .patch(
       `/api/v1/admin/driver-applications/${applicationRes.body.data.application.id}`,
@@ -237,6 +345,19 @@ it("supports the complete driver approval, negotiation, tracking, geofence, and 
     .set("Authorization", `Bearer ${adminToken}`)
     .send({ status: "approved", decisionNote: "Documents verified." });
   expect(approveRes.status).toBe(200);
+  expect(realtimeEvents).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        room: expect.stringMatching(/^account:/),
+        event: "driver.approved",
+        payload: expect.objectContaining({
+          type: "driver.approved",
+          title: "Welcome to YasGo",
+        }),
+      }),
+    ]),
+  );
+  setIo(undefined);
   expect(await AuditLog.countDocuments({ action: "DRIVER_APPROVED" })).toBe(1);
   expect(await DriverApplication.countDocuments({ status: "approved" })).toBe(
     1,
@@ -362,6 +483,48 @@ it("supports the complete driver approval, negotiation, tracking, geofence, and 
     location: { type: "Point", coordinates: [3.0588, 36.7538] },
   });
 
+  const publishedNowRequestRes = await request(app)
+    .post("/api/v1/delivery-requests")
+    .set("Authorization", `Bearer ${userToken}`)
+    .send({
+      pickup: {
+        wilayaCode: "16",
+        address: "Hydra",
+        location: { type: "Point", coordinates: [3.0415, 36.741] },
+      },
+      destination: {
+        wilayaCode: "31",
+        address: "Oran Centre",
+        location: { type: "Point", coordinates: [-0.6417, 35.6971] },
+      },
+      productDescription: "Public-now load for an upcoming matching trip",
+      category: "merchandise",
+      weightKg: 80,
+      dimensions: { lengthCm: 60, widthCm: 40, heightCm: 40 },
+      requiresRefrigeration: false,
+      publicationMode: "now",
+      preferredDate: new Date().toISOString(),
+    });
+  expect(publishedNowRequestRes.status).toBe(201);
+
+  const publishedNowMatches = await request(app)
+    .get(`/api/v1/driver-trips/${legacyTripRes.body.data.trip._id}/matches`)
+    .set("Authorization", `Bearer ${driverToken}`);
+  expect(publishedNowMatches.status).toBe(200);
+  expect(publishedNowMatches.body.data.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        requestId: publishedNowRequestRes.body.data.request._id,
+      }),
+    ]),
+  );
+  const cancelPublishedNow = await request(app)
+    .delete(
+      `/api/v1/delivery-requests/${publishedNowRequestRes.body.data.request._id}`,
+    )
+    .set("Authorization", `Bearer ${userToken}`);
+  expect(cancelPublishedNow.status).toBe(204);
+
   const incompatibleMatches = await request(app)
     .get(`/api/v1/driver-trips/${tripId}/matches`)
     .set("Authorization", `Bearer ${driverToken}`);
@@ -398,6 +561,52 @@ it("supports the complete driver approval, negotiation, tracking, geofence, and 
     distanceBasis: "live",
   });
 
+  const readySoonRequestRes = await request(app)
+    .post("/api/v1/delivery-requests")
+    .set("Authorization", `Bearer ${userToken}`)
+    .send({
+      pickup: {
+        wilayaCode: "16",
+        address: "Bab Ezzouar",
+        location: { type: "Point", coordinates: [3.1829, 36.7167] },
+      },
+      destination: {
+        wilayaCode: "31",
+        address: "Oran Station",
+        location: { type: "Point", coordinates: [-0.6308, 35.6911] },
+      },
+      productDescription: "Load ready shortly before the driver leaves",
+      category: "merchandise",
+      weightKg: 90,
+      dimensions: { lengthCm: 60, widthCm: 40, heightCm: 40 },
+      requiresRefrigeration: false,
+      preferredDate: new Date(Date.now() + 5 * 60000).toISOString(),
+    });
+  expect(readySoonRequestRes.status).toBe(201);
+
+  const graceTripRes = await request(app)
+    .post("/api/v1/driver-trips")
+    .set("Authorization", `Bearer ${driverToken}`)
+    .send({
+      vehicleId,
+      departure: { wilayaCode: "16" },
+      arrival: { wilayaCode: "31" },
+      departureAt: new Date(Date.now() + 35 * 60000).toISOString(),
+      shift: "day",
+    });
+  expect(graceTripRes.status).toBe(201);
+
+  const graceMatches = await request(app)
+    .get(`/api/v1/driver-trips/${graceTripRes.body.data.trip._id}/matches`)
+    .set("Authorization", `Bearer ${driverToken}`);
+  expect(graceMatches.status).toBe(200);
+  expect(graceMatches.body.data.items).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        requestId: readySoonRequestRes.body.data.request._id,
+      }),
+    ]),
+  );
   const tooEarlyRequestRes = await request(app)
     .post("/api/v1/delivery-requests")
     .set("Authorization", `Bearer ${userToken}`)
@@ -537,6 +746,31 @@ it("supports the complete driver approval, negotiation, tracking, geofence, and 
     .send({ status: "accepted" });
   expect(acceptRes.status).toBe(200);
   const deliveryId = acceptRes.body.data.delivery.id;
+
+  const [acceptedForCustomer, acceptedForDriver] = await Promise.all([
+    request(app)
+      .get("/api/v1/offers/me")
+      .set("Authorization", `Bearer ${userToken}`),
+    request(app)
+      .get("/api/v1/offers/me")
+      .set("Authorization", `Bearer ${driverToken}`),
+  ]);
+  expect(
+    acceptedForCustomer.body.data.items.find(
+      (item) => item.id === counterRes.body.data.offer.id,
+    ),
+  ).toMatchObject({ status: "accepted" });
+  expect(
+    acceptedForDriver.body.data.items.find(
+      (item) => item.id === counterRes.body.data.offer.id,
+    ),
+  ).toMatchObject({ status: "accepted" });
+  const counterAcceptedRes = await request(app)
+    .post(`/api/v1/offers/${counterRes.body.data.offer.id}/counteroffers`)
+    .set("Authorization", `Bearer ${userToken}`)
+    .send({ amountDA: estimateRes.body.data.estimate.minimum });
+  expect(counterAcceptedRes.status).toBe(409);
+  expect(counterAcceptedRes.body.error.code).toBe("OFFER_NOT_ACTIONABLE");
 
   const customerDeliveryRes = await request(app)
     .get(`/api/v1/deliveries/${deliveryId}`)

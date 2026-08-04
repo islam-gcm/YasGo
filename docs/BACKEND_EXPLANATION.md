@@ -297,8 +297,9 @@ Connects a driver, vehicle and verification documents:
 - Licence file.
 - Casier judiciaire number.
 - Criminal-record file.
-- Status: `pending`, `approved`, or `rejected`.
-- Admin reviewer, timestamp and decision note.
+- Status: `pending`, `approved`, `changes_requested`, or `rejected`.
+- Requested document types when a clearer upload is needed.
+- Admin reviewer, timestamp and decision note. Approval emits the one-time driver welcome notification.
 
 Only one current application is allowed per driver.
 
@@ -323,6 +324,7 @@ Created by a normal user and contains:
 - Whether a refrigerated vehicle is required.
 - Optional product image.
 - Preferred date.
+- Publication mode (`now` or `scheduled`), publication timestamp, optional 30-minute matching expiry, and matching status.
 - Status: `pending`, `negotiating`, `accepted`, or `cancelled`.
 
 Pickup and destination contain a wilaya reference, address, and exact GeoJSON coordinate.
@@ -332,8 +334,8 @@ Pickup and destination contain a wilaya reference, address, and exact GeoJSON co
 Created by an approved driver and contains:
 
 - Driver and vehicle.
-- Departure.
-- Optional arrival.
+- Departure wilaya service area (canonicalized by the backend; no exact pickup point required from the driver).
+- Optional arrival wilaya; omitting it creates an open-destination trip.
 - Departure time.
 - Day/night shift.
 - Status: `active`, `closed`, or `cancelled`.
@@ -348,7 +350,7 @@ Stores each offer and counteroffer separately:
 - Driver.
 - Account that created the offer.
 - Previous offer reference.
-- Total, driver share and YasGo share.
+- Total, driver share and YasGo share. The split is serialized only for drivers and admins; customers see only the negotiated total.
 - Expiration and terminal-state information.
 
 Statuses:

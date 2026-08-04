@@ -82,8 +82,19 @@ export default function DeliveriesPage() {
     const next = steps[Math.min(currentIndex + 1, steps.length - 1)];
     setBusy(true);
     try {
-      await api.patch(`/deliveries/${idOf(current)}`, { status: next });
-      toast(`Delivery marked ${titleCase(next)}.`);
+      const deliveryId = idOf(current);
+      await api.patch(`/deliveries/${deliveryId}`, { status: next });
+      if (next === "picked_up") {
+        window.dispatchEvent(
+          new CustomEvent("yasgo:tracking-start", {
+            detail: { deliveryId },
+          }),
+        );
+        toast("Pickup confirmed. Live location sharing is starting.");
+      } else {
+        toast(`Delivery marked ${titleCase(next)}.`);
+      }
+      window.dispatchEvent(new Event("yasgo:delivery-state-changed"));
       reload();
     } catch (cause) {
       toast(
@@ -261,14 +272,20 @@ export default function DeliveriesPage() {
               {account?.role === "driver" &&
                 !["delivered", "cancelled"].includes(current.status) && (
                   <div className="driver-actions">
-                    <Button
-                      variant="secondary"
-                      icon={<Crosshair />}
-                      onClick={shareLocation}
-                      busy={busy}
-                    >
-                      Share live location
-                    </Button>
+                    {["picked_up", "in_transit"].includes(current.status) ? (
+                      <Button
+                        variant="secondary"
+                        icon={<Crosshair />}
+                        onClick={shareLocation}
+                        busy={busy}
+                      >
+                        Refresh live location
+                      </Button>
+                    ) : (
+                      <p className="tracking-auto-note" role="status">
+                        Live location sharing starts automatically after pickup.
+                      </p>
+                    )}
                     <Button
                       icon={<CircleCheck />}
                       onClick={advance}

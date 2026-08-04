@@ -210,7 +210,14 @@ function UserHome() {
                   </strong>
                   <span>{shortDate(request.preferredDate)}</span>
                 </div>
-                <Status value={request.status} />
+                <Status
+                  value={
+                    request.matchingStatus === "no_drivers" &&
+                    request.status === "pending"
+                      ? "no_drivers"
+                      : request.status
+                  }
+                />
               </Link>
             ))}
           </div>

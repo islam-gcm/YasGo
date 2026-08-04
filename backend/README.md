@@ -38,6 +38,50 @@ The React client keeps the access token in memory and sends it using the
 `Authorization: Bearer <token>` header. The refresh token is never exposed to
 React; the browser sends its HTTP-only cookie only to authentication routes.
 
+## Render backend and Vercel frontend
+
+Recommended production domains are `https://app.yasgo.com` for Vercel and
+`https://api.yasgo.com` for Render. Because both hosts share `yasgo.com`, the
+refresh cookie can remain `SameSite=Lax` while CORS still restricts browser
+requests to the exact frontend origin.
+
+Set these backend variables on Render:
+
+```text
+NODE_ENV=production
+CLIENT_ORIGIN=https://app.yasgo.com
+TRUST_PROXY=1
+REFRESH_COOKIE_SAME_SITE=lax
+MONGODB_URI=<production MongoDB URI>
+ACCESS_TOKEN_SECRET=<long random secret>
+VAPID_PUBLIC_KEY=<generated public key>
+VAPID_PRIVATE_KEY=<generated private key>
+VAPID_SUBJECT=mailto:admin@yasgo.com
+```
+
+When temporarily using unrelated `vercel.app` and `onrender.com` domains, set
+`REFRESH_COOKIE_SAME_SITE=none`. This produces a `Secure; SameSite=None`
+cookie, but browser third-party-cookie restrictions can still block it. Custom
+YasGo subdomains are therefore the production-safe configuration.
+
+Generate the VAPID pair once and keep it stable:
+
+```text
+npx web-push generate-vapid-keys --json
+```
+
+On Vercel, set the build-time variables:
+
+```text
+VITE_API_URL=https://api.yasgo.com/api/v1
+VITE_SOCKET_URL=https://api.yasgo.com
+```
+
+Render's default filesystem is ephemeral. This backend currently stores
+uploads on disk, so either attach a persistent disk and set `UPLOAD_DIR` to a
+directory under its mount path, or replace local storage with object storage
+before accepting production driver documents.
+
 ## Commands
 
 ```text

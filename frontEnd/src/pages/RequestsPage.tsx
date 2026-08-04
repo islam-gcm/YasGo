@@ -83,11 +83,15 @@ export default function RequestsPage() {
     localDateTimeValue,
   );
   const [preferredDate, setPreferredDate] = useState(localDateTimeValue);
+  const [publicationMode, setPublicationMode] = useState<"now" | "scheduled">(
+    "now",
+  );
   const [imageFileId, setImageFileId] = useState<string>();
   const { toast } = useToast();
   const requests = useApiData<unknown>("/delivery-requests/me?limit=50", {
     items: [],
   });
+  const reloadRequests = requests.reload;
   const wilayas = useApiData<Wilaya[]>("/wilayas", []);
   const items = listFrom<DeliveryRequest>(requests.data);
   const selected = useMemo(
@@ -105,6 +109,7 @@ export default function RequestsPage() {
     const now = localDateTimeValue();
     setMinimumPickupTime(now);
     setPreferredDate(now);
+    setPublicationMode("now");
   };
   useEffect(() => {
     if (!open || step !== 3) return;
@@ -117,6 +122,10 @@ export default function RequestsPage() {
     const timer = window.setInterval(keepTimingCurrent, 30_000);
     return () => window.clearInterval(timer);
   }, [open, step]);
+  useEffect(() => {
+    const timer = window.setInterval(() => reloadRequests(), 30_000);
+    return () => window.clearInterval(timer);
+  }, [reloadRequests]);
   const chooseWilaya = (target: "pickup" | "destination", code: string) => {
     const item = wilayas.data.find((w) => w.code === code);
     const update = {
@@ -224,6 +233,7 @@ export default function RequestsPage() {
         },
         requiresRefrigeration: packageDraft.requiresRefrigeration,
         ...(imageFileId ? { imageFileId } : {}),
+        publicationMode,
         preferredDate: selectedDate.toISOString(),
       });
       toast("Delivery request published.");
@@ -277,7 +287,14 @@ export default function RequestsPage() {
                 <span className="resource-icon">
                   <Box />
                 </span>
-                <Status value={request.status} />
+                <Status
+                  value={
+                    request.matchingStatus === "no_drivers" &&
+                    request.status === "pending"
+                      ? "no_drivers"
+                      : request.status
+                  }
+                />
               </div>
               <small>
                 {request.category} · {request.weightKg} kg
@@ -294,6 +311,13 @@ export default function RequestsPage() {
                   <b>{stopLabel(request.destination, "Destination")}</b>
                 </span>
               </div>
+              {request.matchingStatus === "no_drivers" &&
+                request.status === "pending" && (
+                  <div className="request-alert" role="status">
+                    <strong>No drivers nearby</strong>
+                    <span>Try publishing this route again for a later pickup time.</span>
+                  </div>
+                )}
               <div className="resource-card__foot">
                 <span>{shortDate(request.preferredDate)}</span>
                 <div className="resource-card__actions">
@@ -576,27 +600,33 @@ export default function RequestsPage() {
               <div className="timing-now">
                 <Clock3 />
                 <div>
-                  <strong>Ready now?</strong>
-                  <small>Current time is available.</small>
+                  <strong>Publish for nearby drivers</strong>
+                  <small>Go live immediately and wait up to 30 minutes.</small>
                 </div>
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => setPreferredDate(localDateTimeValue())}
+                  onClick={() => {
+                    setPublicationMode("now");
+                    setPreferredDate(localDateTimeValue());
+                  }}
                 >
-                  Use now
+                  Publish now
                 </Button>
               </div>
               <Field
                 label="Preferred pickup date & time"
-                hint="Choose the current minute or any future time."
+                hint="Future requests are visible to drivers from the moment you publish them."
               >
                 <input
                   type="datetime-local"
                   name="preferredDate"
                   min={minimumPickupTime}
                   value={preferredDate}
-                  onChange={(event) => setPreferredDate(event.target.value)}
+                  onChange={(event) => {
+                    setPublicationMode("scheduled");
+                    setPreferredDate(event.target.value);
+                  }}
                   required
                 />
               </Field>
@@ -610,7 +640,11 @@ export default function RequestsPage() {
                     {draftStopLabel(pickup, "Pickup")} →{" "}
                     {draftStopLabel(destination, "Destination")}
                   </strong>
-                  <p>Available matching drivers will be notified.</p>
+                  <p>
+                    {publicationMode === "now"
+                      ? "Published now. If no driver responds within 30 minutes, we’ll tell you no drivers are nearby."
+                      : "Published now for advance matching. Drivers can see it before the pickup time."}
+                  </p>
                 </div>
               </Card>
               {error && <div className="form-error">{error}</div>}

@@ -8,6 +8,8 @@ const { serializeUser } = require("../utils/serializeUser");
 const { revokeAllUserSessions } = require("../services/refreshSessionService");
 const { findWilaya } = require("../services/resourceService");
 const { writeAudit } = require("../services/auditService");
+const { sendPushToUser } = require("../services/pushService");
+const { emitToAccount } = require("../utils/realtime");
 const { serializeApplication } = require("./driverApplicationController");
 
 const listDriverApplications = async (req, res) => {
@@ -131,6 +133,15 @@ const reviewDriverApplication = async (req, res) => {
       requestedDocuments: application.requestedDocuments,
     },
   });
+  if (application.status === "approved") {
+    const notification = {
+      type: "driver.approved",
+      title: "Welcome to YasGo",
+      body: "Your driver account is approved. You can now go online, publish trips and receive delivery requests.",
+    };
+    emitToAccount(application.driver, "driver.approved", notification);
+    await sendPushToUser(application.driver, notification);
+  }
   res.json({
     success: true,
     data: { application: serializeApplication(application) },

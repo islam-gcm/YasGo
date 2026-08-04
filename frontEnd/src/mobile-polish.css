@@ -123,6 +123,29 @@
   flex-wrap: wrap;
   margin-top: 14px;
 }
+.negotiation-accepted {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 15px 16px;
+  border: 1px solid rgba(24, 163, 107, 0.22);
+  border-radius: 18px;
+  background: rgba(24, 163, 107, 0.08);
+  color: #0d6545;
+}
+.negotiation-accepted > svg {
+  flex: none;
+  width: 21px;
+}
+.negotiation-accepted > div {
+  display: grid;
+  gap: 2px;
+}
+.negotiation-accepted span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
 .negotiation-compose {
   padding: 18px;
   margin-bottom: 18px;
