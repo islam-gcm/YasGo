@@ -303,7 +303,7 @@ The repository uses three layers:
 
 The release gate is: lint passes, the production build passes, unit/integration
 tests pass, and the desktop/mobile Playwright workflow suite is green. The
-archived `testing/legacy-frontEnd2` tree is not part of this gate.
+supporting notes in `testing` are not part of the deployed runtime.
 
 ## 12. Known production follow-ups
 

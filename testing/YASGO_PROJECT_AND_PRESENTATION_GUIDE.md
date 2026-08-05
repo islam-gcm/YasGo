@@ -9,8 +9,7 @@
 
 This document is written for someone who needs to understand YasGo quickly,
 explain the engineering decisions with confidence, and run a clean product
-demonstration. It describes the active code in `frontEnd` and `backend`. The
-old `testing/legacy-frontEnd2` tree is retained for reference only.
+demonstration. It describes the active code in `frontEnd` and `backend`.
 
 For deep reference, use the source-of-truth documents linked at the end of this
 file. This guide is the shorter narrative: what the product does, how the
@@ -585,4 +584,3 @@ follow-ups. Naming these boundaries makes the presentation more credible.
 When behavior changes, update the runtime code first, then update the OpenAPI
 contract, architecture diagrams, project documentation, and this presentation
 guide in the same change.
-

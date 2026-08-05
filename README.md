@@ -24,7 +24,7 @@ production deployment is split between Vercel and Render:
 | `design` | Logo source files and exported brand assets. |
 | `Yas-design` | Original visual references retained for design traceability. |
 | `presentation` | Presentation-ready documentation, architecture, and PRD. |
-| `testing` | Archived legacy material and test guidance. |
+| `testing` | Presentation guide and testing notes for the active project. |
 
 ## Run locally
 
