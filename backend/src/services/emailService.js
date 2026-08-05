@@ -9,6 +9,7 @@ let transporter;
 const getEmailProvider = () => {
   const configured = (process.env.EMAIL_PROVIDER || "").trim().toLowerCase();
   if (configured) return configured;
+  if (process.env.BREVO_API_KEY) return "brevo";
   return process.env.RESEND_API_KEY ? "resend" : "smtp";
 };
 
@@ -23,23 +24,35 @@ const getFromAddress = () => {
 
 const getEmailTransportSummary = () => {
   const provider = getEmailProvider();
-  return {
-    provider,
-    ...(provider === "smtp"
-      ? {
-          host: process.env.SMTP_HOST,
-          port: Number(process.env.SMTP_PORT || 587),
-          secure: process.env.SMTP_SECURE
-            ? process.env.SMTP_SECURE.toLowerCase() === "true"
-            : Number(process.env.SMTP_PORT || 587) === 465,
-          forceIpv4: process.env.SMTP_FORCE_IPV4?.toLowerCase() !== "false",
-        }
-      : {
-          apiBaseUrl: process.env.RESEND_API_URL || "https://api.resend.com",
-          resendApiConfigured: Boolean(process.env.RESEND_API_KEY),
-        }),
-    from: getFromAddress(),
-  };
+  if (provider === "smtp") {
+    return {
+      provider,
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: process.env.SMTP_SECURE
+        ? process.env.SMTP_SECURE.toLowerCase() === "true"
+        : Number(process.env.SMTP_PORT || 587) === 465,
+      forceIpv4: process.env.SMTP_FORCE_IPV4?.toLowerCase() !== "false",
+      from: getFromAddress(),
+    };
+  }
+  if (provider === "resend") {
+    return {
+      provider,
+      apiBaseUrl: process.env.RESEND_API_URL || "https://api.resend.com",
+      resendApiConfigured: Boolean(process.env.RESEND_API_KEY),
+      from: getFromAddress(),
+    };
+  }
+  if (provider === "brevo") {
+    return {
+      provider,
+      apiBaseUrl: process.env.BREVO_API_URL || "https://api.brevo.com/v3",
+      brevoApiConfigured: Boolean(process.env.BREVO_API_KEY),
+      from: getFromAddress(),
+    };
+  }
+  return { provider, from: getFromAddress() };
 };
 
 const createIpv4Socket = (options, callback) => {
@@ -181,6 +194,57 @@ const sendViaResend = async ({ from, email, subject, text, html }) => {
   return responseBody;
 };
 
+const parseFromAddress = (from) => {
+  const match = String(from).trim().match(/^(?:"?([^"<]*)"?\s*)?<([^>]+)>$/);
+  if (match) {
+    return {
+      ...(match[1]?.trim() ? { name: match[1].trim() } : {}),
+      email: match[2].trim(),
+    };
+  }
+  return { email: String(from).trim() };
+};
+
+const sendViaBrevo = async ({ from, email, subject, text, html }) => {
+  if (!process.env.BREVO_API_KEY || !from) {
+    throw new ApiError(
+      503,
+      "EMAIL_NOT_CONFIGURED",
+      "Brevo email delivery is not configured.",
+    );
+  }
+
+  const response = await withTimeout(
+    fetch(`${(process.env.BREVO_API_URL || "https://api.brevo.com/v3").replace(/\/+$/, "")}/smtp/email`, {
+      method: "POST",
+      headers: {
+        "api-key": process.env.BREVO_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: parseFromAddress(from),
+        to: [{ email }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
+    }),
+    Number(process.env.EMAIL_DELIVERY_TIMEOUT_MS || 20000),
+    "Brevo delivery timed out.",
+  );
+  const responseBody = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(
+      responseBody.message || `Brevo returned HTTP ${response.status}.`,
+    );
+    error.code = "BREVO_API_ERROR";
+    error.command = "POST /smtp/email";
+    error.responseCode = response.status;
+    throw error;
+  }
+  return responseBody;
+};
+
 const sendPasswordResetEmail = async ({ email, fullName, resetToken }) => {
   const clientOrigin = getPrimaryClientOrigin();
   const resetUrl = `${clientOrigin}/reset-password?token=${encodeURIComponent(resetToken)}`;
@@ -193,6 +257,10 @@ const sendPasswordResetEmail = async ({ email, fullName, resetToken }) => {
 
   if (getEmailProvider() === "resend") {
     await sendViaResend({ from, email, subject, text, html });
+    return;
+  }
+  if (getEmailProvider() === "brevo") {
+    await sendViaBrevo({ from, email, subject, text, html });
     return;
   }
 
@@ -211,23 +279,34 @@ const sendPasswordResetEmail = async ({ email, fullName, resetToken }) => {
   );
 };
 
-const verifyEmailTransport = async () =>
-  getEmailProvider() === "resend"
-    ? (() => {
-        if (!process.env.RESEND_API_KEY || !getFromAddress()) {
-          throw new ApiError(
-            503,
-            "EMAIL_NOT_CONFIGURED",
-            "Resend email delivery is not configured.",
-          );
-        }
-        return Promise.resolve();
-      })()
-    : withTimeout(
-        getTransporter().verify(),
-        Number(process.env.SMTP_DELIVERY_TIMEOUT_MS || 20000),
-        "SMTP verification timed out.",
+const verifyEmailTransport = async () => {
+  const provider = getEmailProvider();
+  if (provider === "resend") {
+    if (!process.env.RESEND_API_KEY || !getFromAddress()) {
+      throw new ApiError(
+        503,
+        "EMAIL_NOT_CONFIGURED",
+        "Resend email delivery is not configured.",
       );
+    }
+    return;
+  }
+  if (provider === "brevo") {
+    if (!process.env.BREVO_API_KEY || !getFromAddress()) {
+      throw new ApiError(
+        503,
+        "EMAIL_NOT_CONFIGURED",
+        "Brevo email delivery is not configured.",
+      );
+    }
+    return;
+  }
+  return withTimeout(
+    getTransporter().verify(),
+    Number(process.env.SMTP_DELIVERY_TIMEOUT_MS || 20000),
+    "SMTP verification timed out.",
+  );
+};
 
 module.exports = {
   getEmailTransportSummary,

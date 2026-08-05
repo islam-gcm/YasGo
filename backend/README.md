@@ -84,6 +84,19 @@ EMAIL_FROM=YasGo <no-reply@verified-yasgo-domain.com>
 The Resend API uses HTTPS (port 443). Verify the sending domain in Resend
 before using a production sender address.
 
+If you do not own a domain yet, Brevo can use a verified sender address (for
+example, your existing Gmail address) and its HTTPS API:
+
+```text
+EMAIL_PROVIDER=brevo
+BREVO_API_KEY=xkeysib-<api-key>
+EMAIL_FROM=YasGo <your-verified-email@gmail.com>
+```
+
+Create the sender in Brevo and click the verification link delivered to that
+mailbox. Brevo's free plan includes up to 300 emails per day. The API uses
+HTTPS, so it works on Render Free; do not configure Brevo's SMTP relay there.
+
 For the current `yas-go.vercel.app` + `yasgo.onrender.com` deployment, the
 frontend proxies `/api/v1/*` to Render through `vercel.json`. Keep
 `VITE_API_URL=/api/v1`, `CLIENT_ORIGIN=https://yas-go.vercel.app`, and
