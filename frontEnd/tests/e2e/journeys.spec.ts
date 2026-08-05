@@ -470,6 +470,52 @@ test("authentication errors are attached to the affected fields", async ({
   );
 });
 
+test("registration keeps the Algeria country code fixed", async ({ page }) => {
+  const registrations: Array<Record<string, string>> = [];
+
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/api/v1", "");
+    if (path === "/auth/register" && request.method() === "POST") {
+      registrations.push(request.postDataJSON());
+      await route.fulfill({
+        status: 422,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Request validation failed.",
+            details: [{ field: "phone", message: "Use a valid mobile number." }],
+          },
+        }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "Sign in required." },
+      }),
+    });
+  });
+
+  await page.goto("/register");
+  await expect(page.locator(".phone-prefix")).toHaveText("+213");
+
+  const phone = page.getByLabel("Mobile number");
+  await phone.fill("+213 555 123 456");
+  await expect(phone).toHaveValue("555123456");
+  await page.getByLabel("Full name").fill("Amina Sender");
+  await page.getByLabel("Email address").fill("amina@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("secure-password");
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  await expect.poll(() => registrations[0]?.phone).toBe("+213555123456");
+});
+
 test("a refresh cookie restores the account after reopening the app", async ({
   page,
 }) => {

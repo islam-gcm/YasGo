@@ -22,6 +22,11 @@ import {
 } from "../lib/api";
 import { useAuth } from "../state/AuthContext";
 
+function normalizeAlgerianNationalPhone(value: string) {
+  const digits = value.replace(/\D/g, "");
+  return (digits.startsWith("213") ? digits.slice(3) : digits).slice(0, 9);
+}
+
 export default function AuthPage({ mode }: { mode: "login" | "register" }) {
   const { login, register } = useAuth();
   const navigate = useNavigate();
@@ -58,7 +63,7 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
       else
         await register({
           fullName: String(data.get("fullName")),
-          phone: String(data.get("phone")),
+          phone: `+213${normalizeAlgerianNationalPhone(String(data.get("phone")))}`,
           email: String(data.get("email")),
           password: String(data.get("password")),
           accountType: role,
@@ -162,19 +167,28 @@ export default function AuthPage({ mode }: { mode: "login" | "register" }) {
                 </Field>
                 <Field
                   label="Mobile number"
-                  hint="Use the Algerian +213 format"
+                  hint="Enter 9 digits after the +213 country code"
                   error={fieldErrors.phone}
                 >
-                  <div className="input-wrap">
+                  <div className="input-wrap phone-input-wrap">
                     <Phone />
+                    <span className="phone-prefix" aria-label="Algerian country code">
+                      +213
+                    </span>
                     <input
                       name="phone"
                       autoComplete="tel"
-                      placeholder="+213 5/6/7..."
-                      pattern="\+213[5-7][0-9]{8}"
+                      inputMode="numeric"
+                      placeholder="555 123 456"
+                      pattern="[5-7][0-9]{8}"
                       required
                       aria-invalid={Boolean(fieldErrors.phone)}
-                      onChange={() => clearError("phone")}
+                      onChange={(event) => {
+                        event.currentTarget.value = normalizeAlgerianNationalPhone(
+                          event.currentTarget.value,
+                        );
+                        clearError("phone");
+                      }}
                     />
                   </div>
                 </Field>
