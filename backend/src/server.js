@@ -27,7 +27,7 @@ const start = async () => {
         console.log("YasGo email transport is ready.", getEmailTransportSummary()),
       )
       .catch((error) =>
-        console.error("YasGo SMTP transport is unavailable.", {
+        console.error("YasGo email transport is unavailable.", {
           transport: getEmailTransportSummary(),
           message: error.message,
           code: error.code,

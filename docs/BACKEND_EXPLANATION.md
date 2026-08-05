@@ -1,5 +1,7 @@
 # YasGo Backend Handbook
 
+> The presentation-ready project brief is [`../presentation/YASGO_DOCUMENTATION.md`](../presentation/YASGO_DOCUMENTATION.md), and the current REST contract is [`../openapi.yaml`](../openapi.yaml).
+
 This document explains the YasGo backend architecture, database models, security, business flows, tracking, real-time communication, and testing.
 
 YasGo connects users who need inter-wilaya merchandise delivery with approved drivers who already plan to travel between cities. Administrators verify drivers and supervise the platform.
@@ -14,7 +16,8 @@ The backend uses:
 - Socket.IO for real-time events
 - Zod for validation
 - Multer for file uploads
-- Nodemailer for password-reset email
+- Brevo or Resend HTTPS delivery for password-reset email, with SMTP retained
+  only as a local compatibility option
 - Vitest, Supertest, and MongoDB Memory Server for integration tests
 
 The mobile-first frontend is implemented with React and Vite. It uses Leaflet with OpenStreetMap tiles for route previews and live-delivery tracking.

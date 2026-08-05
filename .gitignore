@@ -1,0 +1,18 @@
+# Dependencies and generated output
+**/node_modules/
+**/dist/
+**/coverage/
+**/*.log
+
+# Local configuration and runtime uploads
+**/.env
+**/.env.*
+!**/.env.example
+backend/uploads/
+
+# The archived prototype remains available locally, but generated output is
+# deliberately not part of the source archive.
+testing/legacy-frontEnd2/node_modules/
+testing/legacy-frontEnd2/dist/
+testing/legacy-frontEnd2/vite.log
+testing/legacy-frontEnd2/vite-error.log

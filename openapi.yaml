@@ -1,26 +1,53 @@
 openapi: 3.0.3
 info:
-  title: YasGo API
-  version: 1.0.0
+  title: YasGo Delivery Network API
+  version: 1.1.0
   description: |
-    Mobile-first web API for YasGo delivery matching. Customers publish delivery
-    requests, approved drivers publish service-area trips, and both participants
-    negotiate in one offer workspace before tracking the completed delivery.
+    Current API contract for YasGo, a mobile-first Algerian delivery network.
+    Customers publish requests with wilaya and landmark stops, approved drivers
+    publish service-area trips, both participants negotiate in one workspace,
+    and the accepted delivery is tracked through road-following routes and live
+    location updates. Customer responses never expose the driver/YasGo split.
   contact:
-    name: Gacem Mohamed Islam
-    email: gacem.mohamed.islam@yasgo.com
+    name: Islam Gacem
+    email: islam.gacem@gmail.com
   x-team:
-    - name: Gacem Mohamed Islam
-      email: gacem.mohamed.islam@yasgo.com
-    - name: Belharche Haithem
-      email: belharche.haithem@yasgo.com
+    - name: Islam Gacem
+      email: islam.gacem@gmail.com
+      phone: '+213555123456'
+    - name: Haithem Belharche
+      email: haithem.belharche@gmail.com
+      phone: '+213661234567'
     - name: Djelloul
-      email: djelloul@yasgo.com
-    - name: Youcef
-      email: youcef@yasgo.com
+      email: djelloul@gmail.com
+      phone: '+213770345678'
     - name: Achour
-      email: achour@yasgo.com
+      email: achour@gmail.com
+      phone: '+213667567890'
+    - name: Youcef
+      email: youcef@gmail.com
+      phone: '+213560456789'
+    - name: Abderrezaq
+      email: abderrezaq@gmail.com
+      phone: '+213698678901'
+  x-demo-fixtures:
+    note: Synthetic presentation fixtures only; these are not credentials.
+    accounts:
+      - name: Islam Gacem
+        email: islam.gacem@gmail.com
+        phone: '+213555123456'
+        role: user
+      - name: Haithem Belharche
+        email: haithem.belharche@gmail.com
+        phone: '+213661234567'
+        role: driver
+      - name: Djelloul
+        email: djelloul@gmail.com
+        phone: '+213770345678'
+        role: admin
 servers:
+  - url: https://yasgo.onrender.com/api/v1
+    description: Production API
   - url: http://localhost:5000/api/v1
     description: Local development API
 security:
@@ -87,7 +114,7 @@ paths:
       security: [{ refreshCookie: [] }]
       summary: Rotate the HTTP-only refresh session
       responses:
-        '200': { $ref: '#/components/responses/LoginResponse' }
+        '200': { $ref: '#/components/responses/RefreshResponse' }
         '401': { $ref: '#/components/responses/ErrorResponse' }
   /auth/logout:
     post:
@@ -753,6 +780,30 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/PaginatedResponse' }
 components:
+  examples:
+    RegisterIslamGacem:
+      summary: Synthetic customer registration fixture
+      value:
+        fullName: Islam Gacem
+        email: islam.gacem@gmail.com
+        phone: '+213555123456'
+        password: 'PresentationOnly123!'
+        accountType: user
+    RegisterHaithemBelharche:
+      summary: Synthetic driver registration fixture
+      value:
+        fullName: Haithem Belharche
+        email: haithem.belharche@gmail.com
+        phone: '+213661234567'
+        password: 'PresentationOnly123!'
+        accountType: driver
+    AdminDjelloul:
+      summary: Synthetic admin identity fixture
+      value:
+        fullName: Djelloul
+        email: djelloul@gmail.com
+        phone: '+213770345678'
+        role: admin
   securitySchemes:
     bearerAuth:
       type: http
@@ -790,6 +841,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/LoginEnvelope' }
+    RefreshResponse:
+      description: Rotated access token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/RefreshEnvelope' }
     ProfileResponse:
       description: Public profile envelope
       content:
@@ -1302,13 +1358,28 @@ components:
           properties:
             code: { type: string }
             message: { type: string }
-            details: { type: object, nullable: true, additionalProperties: true }
+            details:
+              nullable: true
+              oneOf:
+                - type: array
+                  items: { $ref: '#/components/schemas/FieldError' }
+                - type: object
+                  additionalProperties: true
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
     AccountEnvelope:
       type: object
       properties: { success: { type: boolean }, data: { type: object, properties: { account: { $ref: '#/components/schemas/Account' } } } }
     LoginEnvelope:
       type: object
       properties: { success: { type: boolean }, data: { type: object, properties: { accessToken: { type: string }, account: { $ref: '#/components/schemas/Account' } } } }
+    RefreshEnvelope:
+      type: object
+      properties: { success: { type: boolean }, data: { type: object, properties: { accessToken: { type: string } } } }
     PaginatedEnvelope:
       type: object
       properties:

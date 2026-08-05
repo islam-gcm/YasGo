@@ -1,10 +1,13 @@
 # YasGo REST API Documentation
 
+> Current project brief, architecture diagrams, release notes, and the
+> presentation-ready PRD live in [`../presentation/YASGO_DOCUMENTATION.md`](../presentation/YASGO_DOCUMENTATION.md).
+
 This document defines the REST API for the YasGo mobile-first web application. It follows the approved UML and MongoDB database design.
 
 The importable Swagger source of truth is [`../openapi.yaml`](../openapi.yaml).
 
-YasGo engineering team: Gacem Mohamed Islam (`gacem.mohamed.islam@yasgo.com`), Belharche Haithem (`belharche.haithem@yasgo.com`), Djelloul (`djelloul@yasgo.com`), Youcef (`youcef@yasgo.com`), and Achour (`achour@yasgo.com`).
+YasGo engineering team (synthetic presentation contacts): Islam Gacem (`islam.gacem@gmail.com`), Haithem Belharche (`haithem.belharche@gmail.com`), Djelloul (`djelloul@gmail.com`), Achour (`achour@gmail.com`), Youcef (`youcef@gmail.com`), and Abderrezaq (`abderrezaq@gmail.com`).
 
 The API supports three roles:
 
@@ -290,7 +293,7 @@ Request:
 ```json
 {
   "fullName": "Islam Gacem",
-  "email": "gacemislam2006@gmail.com",
+  "email": "islam.gacem@gmail.com",
   "phone": "+213784243893",
   "password": "test2006",
   "accountType": "driver"
@@ -314,7 +317,7 @@ Response: `201 Created`.
     "account": {
       "id": "66a100000000000000000001",
       "fullName": "Islam Gacem",
-      "email": "gacemislam2006@gmail.com",
+      "email": "islam.gacem@gmail.com",
       "phone": "+213784243893",
       "role": "driver",
       "driverApprovalStatus": "not_submitted"
@@ -335,7 +338,7 @@ Request:
 
 ```json
 {
-  "email": "gacemislam2006@gmail.com",
+  "email": "islam.gacem@gmail.com",
   "password": "test2006"
 }
 ```
@@ -410,7 +413,7 @@ Response: `200 OK`.
     "account": {
       "id": "66a100000000000000000001",
       "fullName": "Islam Gacem",
-      "email": "gacemislam2006@gmail.com",
+      "email": "islam.gacem@gmail.com",
       "phone": "+213784243893",
       "avatarUrl": "https://api.yasgo.test/api/v1/uploads/66b100000000000000000001",
       "role": "driver",
@@ -487,7 +490,7 @@ Request:
 
 ```json
 {
-  "email": "gacemislam2006@gmail.com"
+  "email": "islam.gacem@gmail.com"
 }
 ```
 
