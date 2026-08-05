@@ -3,6 +3,8 @@
 **/dist/
 **/coverage/
 **/*.log
+**/test-results/
+**/playwright-report/
 
 # Local configuration and runtime uploads
 **/.env

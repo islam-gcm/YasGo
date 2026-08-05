@@ -20,7 +20,9 @@ import { api, apiErrorMessage } from "../lib/api";
 import { listFrom, money, shortDate } from "../lib/format";
 import { useAuth } from "../state/AuthContext";
 import type { DeliveryRequest, Offer, PriceEstimate } from "../types";
+import { OfferCounterparty } from "./OfferCounterparty";
 import PriceSelector, { initialPrice } from "./PriceSelector";
+import { PublicProfileModal } from "./PublicProfileModal";
 import { Button, EmptyState, Skeleton, Status, useToast } from "./ui";
 
 type Target = {
@@ -60,6 +62,7 @@ export function NegotiationProvider({
   const [estimate, setEstimate] = useState<PriceEstimate | null>(null),
     [amount, setAmount] = useState(0),
     [countering, setCountering] = useState<Offer | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
   const refresh = useCallback(async () => {
@@ -178,6 +181,7 @@ export function NegotiationProvider({
     (next: Target = {}) => {
       setTarget(next);
       setCountering(null);
+      setProfileId(null);
       setError("");
       setOpen(true);
       refresh();
@@ -397,21 +401,24 @@ export function NegotiationProvider({
                     {visible.map((offer) => {
                       const mine = offer.createdById === account?.id;
                       const actionable = offer.status === "pending" && !mine;
+                      const counterpartyId =
+                        account?.role === "driver"
+                          ? offer.senderId
+                          : offer.driverId;
                       return (
                         <article
                           className={`negotiation-message ${mine ? "is-mine" : ""}`}
                           key={offer.id}
                         >
                           <div className="negotiation-message__meta">
-                            <span>
-                              {mine
-                                ? "You"
-                                : account?.role === "driver"
-                                  ? "Customer"
-                                  : "Driver"}
-                            </span>
+                            <span>{mine ? "You" : "Their offer"}</span>
                             <Status value={offer.status} />
                           </div>
+                          <OfferCounterparty
+                            role={account?.role === "driver" ? "driver" : "user"}
+                            accountId={counterpartyId}
+                            onOpen={setProfileId}
+                          />
                           <strong>{money(offer.amountDA)}</strong>
                           {account?.role === "driver" && (
                             <small>
@@ -483,6 +490,10 @@ export function NegotiationProvider({
           </motion.div>
         )}
       </AnimatePresence>
+      <PublicProfileModal
+        accountId={profileId}
+        onClose={() => setProfileId(null)}
+      />
     </Context.Provider>
   );
 }

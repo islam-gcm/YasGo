@@ -709,6 +709,7 @@ it("supports the complete driver approval, negotiation, tracking, geofence, and 
     requestId,
     tripId,
     driverId: expect.any(String),
+    senderId: expect.any(String),
     createdById: expect.any(String),
   });
 

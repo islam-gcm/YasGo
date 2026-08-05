@@ -73,6 +73,7 @@ export interface Offer {
   requestId: string;
   tripId: string;
   driverId: string;
+  senderId?: string;
   createdById: string;
   respondsToId?: string | null;
   amountDA: number;
@@ -81,6 +82,23 @@ export interface Offer {
   status: string;
   expiresAt: string;
   createdAt: string;
+}
+
+export interface PublicProfile {
+  id: string;
+  fullName: string;
+  avatarUrl?: string | null;
+  role: Role;
+  averageRating?: number;
+  completedDeliveries?: number;
+  isVerifiedDriver?: boolean;
+  vehicleSummary?: {
+    make: string;
+    model: string;
+    year: number;
+    capacityKg: number;
+    hasRefrigeration: boolean;
+  } | null;
 }
 
 export interface PriceEstimate {

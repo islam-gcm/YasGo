@@ -15,7 +15,9 @@ import { api, apiErrorMessage } from "../lib/api";
 import { listFrom, money, shortDate } from "../lib/format";
 import { useAuth } from "../state/AuthContext";
 import type { Offer, PriceEstimate } from "../types";
+import { OfferCounterparty } from "../components/OfferCounterparty";
 import PriceSelector, { initialPrice } from "../components/PriceSelector";
+import { PublicProfileModal } from "../components/PublicProfileModal";
 
 export default function OffersPage() {
   const { account } = useAuth();
@@ -29,6 +31,7 @@ export default function OffersPage() {
   const [counterAmount, setCounterAmount] = useState(0);
   const [counterRangeLoading, setCounterRangeLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [profileId, setProfileId] = useState<string | null>(null);
   useEffect(() => {
     const refresh = () => reloadOffers();
     const events = ["yasgo:offer-changed", "yasgo:delivery-state-changed"];
@@ -149,6 +152,13 @@ export default function OffersPage() {
                 </div>
                 <Status value={offer.status} />
               </div>
+              <OfferCounterparty
+                role={account?.role === "driver" ? "driver" : "user"}
+                accountId={
+                  account?.role === "driver" ? offer.senderId : offer.driverId
+                }
+                onOpen={setProfileId}
+              />
               <div className="offer-price">
                 <small>Total offer</small>
                 <strong>{money(offer.amountDA)}</strong>
@@ -233,6 +243,10 @@ export default function OffersPage() {
           </Button>
         </form>
       </Modal>
+      <PublicProfileModal
+        accountId={profileId}
+        onClose={() => setProfileId(null)}
+      />
     </Page>
   );
 }

@@ -506,6 +506,134 @@ input:disabled {
   display: grid;
   place-items: center;
 }
+.public-profile {
+  display: grid;
+  gap: 18px;
+}
+.public-profile__hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #f9f6ff, #fff);
+}
+.public-profile__avatar {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  font-size: 19px;
+}
+.public-profile__hero h3 {
+  margin: 0 0 7px;
+  font-size: 21px;
+}
+.public-profile__role {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.public-profile__verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #16734c;
+  font-size: 11px;
+  font-weight: 800;
+}
+.public-profile__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.public-profile__stats > span {
+  display: grid;
+  gap: 4px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+.public-profile__stats strong {
+  font-size: 22px;
+  color: var(--ink);
+}
+.public-profile__stats small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.public-profile__vehicle {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid rgba(91, 24, 216, 0.14);
+  border-radius: 18px;
+  background: rgba(241, 237, 255, 0.62);
+}
+.public-profile__section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--purple);
+}
+.public-profile__vehicle-copy {
+  display: grid;
+  gap: 4px;
+}
+.public-profile__vehicle-copy strong {
+  color: var(--ink);
+}
+.public-profile__vehicle-copy span,
+.public-profile__muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+.offer-counterparty {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 5px 8px 5px 5px;
+  border: 1px solid rgba(91, 24, 216, 0.12);
+  border-radius: 999px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.72);
+  text-align: left;
+  cursor: pointer;
+}
+.offer-counterparty:hover {
+  border-color: rgba(91, 24, 216, 0.3);
+  background: #fff;
+}
+.offer-counterparty .avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  font-size: 10px;
+}
+.offer-counterparty__copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.offer-counterparty__copy strong {
+  overflow: hidden;
+  max-width: 180px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.offer-counterparty__copy small {
+  color: var(--purple);
+  font-size: 10px;
+  font-weight: 800;
+}
 .form-error {
   background: #fff0f2;
   color: #bb3049;

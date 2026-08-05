@@ -1205,6 +1205,7 @@ components:
         requestId: { $ref: '#/components/schemas/ObjectId' }
         tripId: { $ref: '#/components/schemas/ObjectId' }
         driverId: { $ref: '#/components/schemas/ObjectId' }
+        senderId: { $ref: '#/components/schemas/ObjectId', description: Public profile ID for the customer in this negotiation. }
         createdById: { $ref: '#/components/schemas/ObjectId' }
         respondsToId: { $ref: '#/components/schemas/ObjectId' }
         amountDA: { type: integer }

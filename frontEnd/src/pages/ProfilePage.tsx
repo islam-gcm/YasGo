@@ -15,7 +15,7 @@ import {
   Star,
   UserRound,
 } from "lucide-react";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Button,
@@ -69,6 +69,7 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   const [vehicleModal, setVehicleModal] = useState(false);
   const [appModal, setAppModal] = useState(false);
   const [guidedSetup, setGuidedSetup] = useState(false);
@@ -195,6 +196,9 @@ export default function ProfilePage() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (file) setAvatarFile(file);
+  }
+  function chooseAnotherAvatar() {
+    avatarInputRef.current?.click();
   }
   async function saveAvatar(file: File) {
     if (!account) return;
@@ -417,6 +421,7 @@ export default function ProfilePage() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 aria-label="Change profile photo"
+                ref={avatarInputRef}
                 onChange={chooseAvatar}
               />
             </label>
@@ -611,6 +616,7 @@ export default function ProfilePage() {
         file={avatarFile}
         busy={busy}
         onCancel={() => setAvatarFile(null)}
+        onChooseAnother={chooseAnotherAvatar}
         onSave={saveAvatar}
       />
       <Modal

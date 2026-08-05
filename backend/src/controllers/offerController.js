@@ -20,11 +20,12 @@ const serializeId = (value) => {
   return value.toString();
 };
 
-const serializeOffer = (offer, includeCommission = false) => ({
+const serializeOffer = (offer, includeCommission = false, senderId = null) => ({
   id: serializeId(offer._id || offer.id),
   requestId: serializeId(offer.deliveryRequest),
   tripId: serializeId(offer.trip),
   driverId: serializeId(offer.driver),
+  senderId: serializeId(senderId || offer.deliveryRequest?.sender),
   createdById: serializeId(offer.createdBy),
   respondsToId: serializeId(offer.respondsTo),
   amountDA: offer.amountDA,
@@ -180,12 +181,12 @@ const createInitialOffer = async (req, res) => {
     deliveryRequest.status = "negotiating";
     await deliveryRequest.save();
   }
-  const publicPayload = { offer: serializeOffer(offer) };
+  const publicPayload = { offer: serializeOffer(offer, false, deliveryRequest.sender) };
   emitToAccount(deliveryRequest.sender, "offer.created", publicPayload);
   emitToRequest(requestId, "offer.created", publicPayload);
   res.status(201).json({
     success: true,
-    data: { offer: serializeOffer(offer, true) },
+    data: { offer: serializeOffer(offer, true, deliveryRequest.sender) },
   });
 };
 
@@ -220,7 +221,7 @@ const listRequestOffers = async (req, res) => {
     success: true,
     data: {
       offers: offers.map((offer) =>
-        serializeOffer(offer, canViewCommission(req.user)),
+        serializeOffer(offer, canViewCommission(req.user), deliveryRequest.sender),
       ),
     },
   });
@@ -241,13 +242,19 @@ const listMyOffers = async (req, res) => {
   const requestIds = await Offer.find(filter).distinct("deliveryRequest");
   await Promise.all(requestIds.map(expireOffersForRequest));
   const [offers, total] = await Promise.all([
-    Offer.find(filter).sort({ updatedAt: -1 }).skip(skip).limit(limit),
+    Offer.find(filter)
+      .populate("deliveryRequest", "sender")
+      .sort({ updatedAt: -1 })
+      .skip(skip)
+      .limit(limit),
     Offer.countDocuments(filter),
   ]);
   res.json({
     success: true,
     data: paginated(
-      offers.map((offer) => serializeOffer(offer, canViewCommission(req.user))),
+      offers.map((offer) =>
+        serializeOffer(offer, canViewCommission(req.user), offer.deliveryRequest?.sender),
+      ),
       total,
       page,
       limit,
@@ -263,7 +270,7 @@ const getOffer = async (req, res) => {
   res.json({
     success: true,
     data: {
-      offer: serializeOffer(refreshed, canViewCommission(req.user)),
+      offer: serializeOffer(refreshed, canViewCommission(req.user), deliveryRequest.sender),
     },
   });
 };
@@ -350,20 +357,20 @@ const createCounteroffer = async (req, res) => {
     ? offer.driver
     : deliveryRequest.sender;
   const publicPayload = {
-    offer: serializeOffer(counteroffer),
+    offer: serializeOffer(counteroffer, false, deliveryRequest.sender),
     supersededOfferId: offer.id,
   };
   const recipientIsDriver = deliveryRequest.sender.equals(req.user.id);
   emitToAccount(otherAccountId, "offer.countered", {
     ...publicPayload,
-    offer: serializeOffer(counteroffer, recipientIsDriver),
+    offer: serializeOffer(counteroffer, recipientIsDriver, deliveryRequest.sender),
   });
   emitToRequest(deliveryRequest.id, "offer.countered", publicPayload);
   res.status(201).json({
     success: true,
     data: {
       ...publicPayload,
-      offer: serializeOffer(counteroffer, canViewCommission(req.user)),
+      offer: serializeOffer(counteroffer, canViewCommission(req.user), deliveryRequest.sender),
     },
   });
 };
@@ -386,16 +393,16 @@ const decideOffer = async (req, res) => {
     offer.closedAt = new Date();
     await offer.save();
     await expireOffersForRequest(deliveryRequest.id);
-    const publicPayload = { offer: serializeOffer(offer) };
+    const publicPayload = { offer: serializeOffer(offer, false, deliveryRequest.sender) };
     const creatorIsDriver = offer.driver.equals(offer.createdBy);
     emitToAccount(offer.createdBy, "offer.updated", {
-      offer: serializeOffer(offer, creatorIsDriver),
+      offer: serializeOffer(offer, creatorIsDriver, deliveryRequest.sender),
     });
     emitToRequest(deliveryRequest.id, "offer.updated", publicPayload);
     return res.json({
       success: true,
       data: {
-        offer: serializeOffer(offer, canViewCommission(req.user)),
+        offer: serializeOffer(offer, canViewCommission(req.user), deliveryRequest.sender),
       },
     });
   }
@@ -453,18 +460,18 @@ const decideOffer = async (req, res) => {
     );
     const deliveryData = { id: delivery.id, status: delivery.status };
     const publicData = {
-      offer: serializeOffer(accepted),
+      offer: serializeOffer(accepted, false, deliveryRequest.sender),
       delivery: deliveryData,
     };
     emitToAccount(deliveryRequest.sender, "offer.updated", publicData);
     emitToAccount(offer.driver, "offer.updated", {
-      offer: serializeOffer(accepted, true),
+      offer: serializeOffer(accepted, true, deliveryRequest.sender),
       delivery: deliveryData,
     });
     emitToRequest(deliveryRequest.id, "offer.updated", publicData);
     emitToAccount(deliveryRequest.sender, "delivery.created", publicData);
     emitToAccount(offer.driver, "delivery.created", {
-      offer: serializeOffer(accepted, true),
+      offer: serializeOffer(accepted, true, deliveryRequest.sender),
       delivery: deliveryData,
     });
     emitToRequest(deliveryRequest.id, "delivery.created", publicData);
@@ -472,7 +479,7 @@ const decideOffer = async (req, res) => {
       success: true,
       data: {
         ...publicData,
-        offer: serializeOffer(accepted, canViewCommission(req.user)),
+        offer: serializeOffer(accepted, canViewCommission(req.user), deliveryRequest.sender),
       },
     });
   } catch (error) {

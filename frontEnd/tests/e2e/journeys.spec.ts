@@ -55,6 +55,7 @@ const offer = {
   requestId: request.id,
   tripId: trip.id,
   driverId: "driver000001",
+  senderId: "user000001",
   createdById: "driver000001",
   amountDA: 1500,
   driverTakeDA: 1200,
@@ -186,6 +187,38 @@ async function mockApi(
         file: {
           id: "avatar-file-new",
           url: "/api/v1/uploads/avatar-file-new",
+        },
+      };
+    else if (path === "/profiles/driver000001")
+      data = {
+        profile: {
+          id: "driver000001",
+          fullName: "Karim Driver",
+          avatarUrl: null,
+          role: "driver",
+          averageRating: 4.9,
+          completedDeliveries: 18,
+          isVerifiedDriver: true,
+          vehicleSummary: {
+            make: "Renault",
+            model: "Master",
+            year: 2022,
+            capacityKg: 1400,
+            hasRefrigeration: false,
+          },
+        },
+      };
+    else if (path === "/profiles/user000001")
+      data = {
+        profile: {
+          id: "user000001",
+          fullName: "Amina Sender",
+          avatarUrl: null,
+          role: "user",
+          averageRating: 4.8,
+          completedDeliveries: 4,
+          isVerifiedDriver: false,
+          vehicleSummary: null,
         },
       };
     else if (path.startsWith("/routing/driving"))
@@ -512,6 +545,10 @@ test("customer negotiates in context without navigation", async ({
   ).toBeVisible();
   await page.getByRole("button", { name: /Negotiate/ }).click();
   await expect(page.getByRole("dialog", { name: /Offers:/ })).toBeVisible();
+  await page.getByRole("button", { name: "Open Driver profile" }).click();
+  const publicProfile = page.getByRole("dialog", { name: "Public profile" });
+  await expect(publicProfile.getByRole("heading", { name: "Karim Driver" })).toBeVisible();
+  await publicProfile.getByRole("button", { name: "Close Public profile" }).click();
   await expect(
     page.getByText(/Driver receives|You receive|You earn|YasGo service/),
   ).toHaveCount(0);
@@ -564,6 +601,35 @@ test("customer counters from offer history with the bounded price slider", async
         item.body.amountDA === 1600,
     ),
   ).toBe(true);
+});
+
+test("offer history opens the other participant's public profile", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture);
+  await page.goto("/app/offers");
+  await page.getByRole("button", { name: "Open Driver profile" }).click();
+  const profile = page.getByRole("dialog", { name: "Public profile" });
+  await expect(profile.getByRole("heading", { name: "Karim Driver" })).toBeVisible();
+  await expect(profile.getByText("4.9")).toBeVisible();
+  await expect(profile.getByText("Renault Master")).toBeVisible();
+  await expect(profile.getByText("Verified driver")).toBeVisible();
+  await profile.getByRole("button", { name: "Close Public profile" }).click();
+  await expect(profile).toBeHidden();
+});
+
+test("driver can open the customer's public profile from an offer", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "driver", capture, { offers: [offer] });
+  await page.goto("/app/offers");
+  await page.getByRole("button", { name: "Open Customer profile" }).click();
+  const profile = page.getByRole("dialog", { name: "Public profile" });
+  await expect(profile.getByRole("heading", { name: "Amina Sender" })).toBeVisible();
+  await expect(profile.getByText("4.8")).toBeVisible();
+  await expect(profile.getByText("Completed")).toBeVisible();
 });
 
 test("accepted offer is final for the customer across both offer surfaces", async ({
@@ -810,6 +876,17 @@ test("profile photo can be adjusted and updates the account identity", async ({
     ),
   });
   const editor = page.getByRole("dialog", { name: "Adjust profile photo" });
+  await expect(editor).toBeVisible();
+  await editor.getByRole("button", { name: "Choose another" }).click();
+  await expect(editor).toBeVisible();
+  await page.getByLabel("Change profile photo").setInputFiles({
+    name: "portrait-second.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  });
   await expect(editor).toBeVisible();
   await editor.getByLabel("Photo zoom").fill("1.35");
   await expect(editor.getByText("Drag to position")).toBeVisible();

@@ -35,11 +35,13 @@ export function AvatarEditor({
   file,
   busy,
   onCancel,
+  onChooseAnother,
   onSave,
 }: {
   file: File | null;
   busy: boolean;
   onCancel: () => void;
+  onChooseAnother?: () => void;
   onSave: (file: File) => Promise<void>;
 }) {
   const [source, setSource] = useState("");
@@ -218,7 +220,11 @@ export function AvatarEditor({
           The area inside the circle will be used across your YasGo account.
         </p>
         <div className="avatar-editor__actions">
-          <Button type="button" variant="secondary" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onChooseAnother || onCancel}
+          >
             Choose another
           </Button>
           <Button
