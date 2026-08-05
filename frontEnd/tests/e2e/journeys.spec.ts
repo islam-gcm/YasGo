@@ -474,6 +474,33 @@ test("a refresh cookie restores the account after reopening the app", async ({
   expect(refreshed).toBe(true);
 });
 
+test("logged-in users opening the public root go straight to app home", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("heading", { name: "Amina Sender" })).toBeVisible();
+});
+
+test("logged-out visitors still see the public landing page", async ({ page }) => {
+  await page.route("**/api/v1/**", async (route) => {
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "Sign in required." },
+      }),
+    });
+  });
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: /Get started/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Ship across Algeria/i })).toBeVisible();
+});
+
 test("customer negotiates in context without navigation", async ({
   page,
 }, testInfo) => {
@@ -892,20 +919,15 @@ test("admin audit trail is accessible and readable", async ({ page }) => {
 
 test("customer route surface and request modal remain accessible", async ({
   page,
-}, testInfo) => {
+}) => {
   const capture = { posts: [] as Array<{ path: string; body: any }> };
   await mockApi(page, "user", capture);
   for (const path of ["/", "/app", "/app/offers", "/app/profile"]) {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
+    if (path === "/") await expect(page).toHaveURL(/\/app$/);
     await expectAccessible(page);
     await expectNoHorizontalOverflow(page);
-    if (path === "/") {
-      await page.screenshot({
-        path: testInfo.outputPath("landing.png"),
-        fullPage: true,
-      });
-    }
   }
   await page.goto("/app/requests");
   const trigger = page.getByRole("button", { name: /New request/ });

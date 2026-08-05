@@ -60,7 +60,8 @@ function Protected({
 
 function Guest({ children }: { children: React.ReactNode }) {
   const { account, loading } = useAuth();
-  if (!loading && account) return <Navigate to="/app" replace />;
+  if (loading) return <PageLoader />;
+  if (account) return <Navigate to="/app" replace />;
   return children;
 }
 
@@ -73,7 +74,14 @@ export default function App() {
         <Suspense fallback={<PageLoader />}>
           <AnimatePresence mode="wait">
             <Routes location={location} key={location.pathname}>
-              <Route path="/" element={<LandingPage />} />
+              <Route
+                path="/"
+                element={
+                  <Guest>
+                    <LandingPage />
+                  </Guest>
+                }
+              />
               <Route
                 path="/login"
                 element={
