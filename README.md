@@ -72,6 +72,7 @@ npm test -- --run
 - [Current architecture and diagrams](presentation/ARCHITECTURE.md)
 - [REST API reference](docs/API_ENDPOINTS.md)
 - [OpenAPI contract](openapi.yaml)
+- [Presentation OpenAPI copy](presentation/YASGO_OPENAPI.yaml)
 - [Backend implementation notes](docs/BACKEND_EXPLANATION.md)
 
 ## Design direction

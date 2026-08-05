@@ -9,6 +9,7 @@ early prototype.
 | [`YASGO_DOCUMENTATION.md`](YASGO_DOCUMENTATION.md) | Complete product and engineering brief. |
 | [`YASGO_PRD.md`](YASGO_PRD.md) | Product requirements, scope, acceptance criteria, and roadmap. |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Current system diagrams and technical narrative. |
+| [`YASGO_OPENAPI.yaml`](YASGO_OPENAPI.yaml) | Presentation-local Swagger/OpenAPI contract. |
 
 ## Suggested presentation flow
 
@@ -23,3 +24,6 @@ early prototype.
 
 The example names and phone numbers in the documentation are synthetic fixtures
 for a presentation. They are not credentials and must not be used for login.
+
+`YASGO_OPENAPI.yaml` is the presentation copy of the root [`openapi.yaml`](../openapi.yaml).
+Keep both files synchronized when API routes or schemas change.

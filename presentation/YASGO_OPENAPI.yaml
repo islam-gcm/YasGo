@@ -1,0 +1,1404 @@
+openapi: 3.0.3
+info:
+  title: YasGo Delivery Network API
+  version: 1.1.0
+  description: |
+    Current API contract for YasGo, a mobile-first Algerian delivery network.
+    Customers publish requests with wilaya and landmark stops, approved drivers
+    publish service-area trips, both participants negotiate in one workspace,
+    and the accepted delivery is tracked through road-following routes and live
+    location updates. Customer responses never expose the driver/YasGo split.
+  contact:
+    name: Islam Gacem
+    email: islam.gacem@gmail.com
+  x-team:
+    - name: Islam Gacem
+      email: islam.gacem@gmail.com
+      phone: '+213555123456'
+    - name: Haithem Belharche
+      email: haithem.belharche@gmail.com
+      phone: '+213661234567'
+    - name: Djelloul
+      email: djelloul@gmail.com
+      phone: '+213770345678'
+    - name: Achour
+      email: achour@gmail.com
+      phone: '+213667567890'
+    - name: Youcef
+      email: youcef@gmail.com
+      phone: '+213560456789'
+    - name: Abderrezaq
+      email: abderrezaq@gmail.com
+      phone: '+213698678901'
+  x-demo-fixtures:
+    note: Synthetic presentation fixtures only; these are not credentials.
+    accounts:
+      - name: Islam Gacem
+        email: islam.gacem@gmail.com
+        phone: '+213555123456'
+        role: user
+      - name: Haithem Belharche
+        email: haithem.belharche@gmail.com
+        phone: '+213661234567'
+        role: driver
+      - name: Djelloul
+        email: djelloul@gmail.com
+        phone: '+213770345678'
+        role: admin
+servers:
+  - url: https://yasgo.onrender.com/api/v1
+    description: Production API
+  - url: http://localhost:5000/api/v1
+    description: Local development API
+security:
+  - bearerAuth: []
+tags:
+  - name: Health
+  - name: Auth
+  - name: Profiles
+  - name: Uploads
+  - name: Vehicles
+  - name: Driver applications
+  - name: Drivers
+  - name: Wilayas
+  - name: Delivery requests
+  - name: Driver trips
+  - name: Price estimates
+  - name: Offers
+  - name: Push
+  - name: Routing
+  - name: Deliveries
+  - name: Admin
+paths:
+  /health:
+    get:
+      tags: [Health]
+      security: []
+      summary: Health check
+      responses:
+        '200':
+          description: API and database are available
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuccessResponse' }
+  /auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Register a customer or driver account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/AccountResponse' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Log in and issue a short-lived access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/LoginResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      security: [{ refreshCookie: [] }]
+      summary: Rotate the HTTP-only refresh session
+      responses:
+        '200': { $ref: '#/components/responses/RefreshResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      security: [{ refreshCookie: [] }]
+      summary: Revoke the current refresh session
+      responses:
+        '204': { description: Session revoked and cookie cleared }
+  /auth/me:
+    get:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Get the authenticated account
+      responses:
+        '200': { $ref: '#/components/responses/AccountResponse' }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+    patch:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Update profile basics and avatar
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateAccountRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/AccountResponse' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+  /auth/me/password:
+    patch:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Change password and revoke sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '204': { description: Password changed }
+        '401': { $ref: '#/components/responses/ErrorResponse' }
+  /auth/forgot-password:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Request password reset instructions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties: { email: { type: string, format: email } }
+      responses:
+        '202': { description: Generic response to avoid account enumeration }
+  /auth/reset-password:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Set a new password using a one-time token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204': { description: Password reset }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+  /profiles/{accountId}:
+    get:
+      tags: [Profiles]
+      security: []
+      summary: View a public profile
+      parameters: [{ $ref: '#/components/parameters/AccountId' }]
+      responses:
+        '200': { $ref: '#/components/responses/ProfileResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+  /profiles/{accountId}/reviews:
+    get:
+      tags: [Profiles]
+      security: []
+      summary: List public reviews for an account
+      parameters:
+        - { $ref: '#/components/parameters/AccountId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+  /uploads:
+    post:
+      tags: [Uploads]
+      security: [{ bearerAuth: [] }]
+      summary: Upload one image or driver document
+      description: Use multipart/form-data with a single `file` and `purpose` field. Private driver documents are owner/admin only.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, purpose]
+              properties:
+                file: { type: string, format: binary }
+                purpose:
+                  type: string
+                  enum: [avatar, vehicle_image, product_image, driver_license, criminal_record, vehicle_registration]
+      responses:
+        '201': { $ref: '#/components/responses/FileResponse' }
+        '400': { $ref: '#/components/responses/ErrorResponse' }
+  /uploads/{fileId}:
+    get:
+      tags: [Uploads]
+      security:
+        - {}
+        - bearerAuth: []
+      summary: Read an uploaded file
+      parameters: [{ $ref: '#/components/parameters/FileId' }]
+      responses:
+        '200': { description: File bytes, content: { image/*: { schema: { type: string, format: binary } }, application/pdf: { schema: { type: string, format: binary } } } }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+  /vehicles:
+    post:
+      tags: [Vehicles]
+      security: [{ bearerAuth: [] }]
+      summary: Register a vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleInput' }
+      responses:
+        '201': { $ref: '#/components/responses/VehicleResponse' }
+        '422': { $ref: '#/components/responses/ErrorResponse' }
+  /vehicles/me:
+    get:
+      tags: [Vehicles]
+      security: [{ bearerAuth: [] }]
+      summary: List the current driver's vehicles
+      responses:
+        '200': { $ref: '#/components/responses/VehicleListResponse' }
+  /vehicles/{vehicleId}:
+    get:
+      tags: [Vehicles]
+      security: [{ bearerAuth: [] }]
+      summary: Get a vehicle visible to its owner or admin
+      parameters: [{ $ref: '#/components/parameters/VehicleId' }]
+      responses:
+        '200': { $ref: '#/components/responses/VehicleResponse' }
+    patch:
+      tags: [Vehicles]
+      security: [{ bearerAuth: [] }]
+      summary: Update a vehicle
+      parameters: [{ $ref: '#/components/parameters/VehicleId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleUpdate' }
+      responses:
+        '200': { $ref: '#/components/responses/VehicleResponse' }
+        '422': { $ref: '#/components/responses/ErrorResponse' }
+    delete:
+      tags: [Vehicles]
+      security: [{ bearerAuth: [] }]
+      summary: Deactivate a vehicle
+      parameters: [{ $ref: '#/components/parameters/VehicleId' }]
+      responses:
+        '204': { description: Vehicle deactivated }
+  /driver-applications:
+    post:
+      tags: [Driver applications]
+      security: [{ bearerAuth: [] }]
+      summary: Submit a driver application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DriverApplicationInput' }
+      responses:
+        '201': { $ref: '#/components/responses/ApplicationResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /driver-applications/me:
+    get:
+      tags: [Driver applications]
+      security: [{ bearerAuth: [] }]
+      summary: Get the current driver's application
+      responses:
+        '200': { $ref: '#/components/responses/ApplicationResponse' }
+    patch:
+      tags: [Driver applications]
+      security: [{ bearerAuth: [] }]
+      summary: Correct and resubmit an application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DriverApplicationInput' }
+      responses:
+        '200': { $ref: '#/components/responses/ApplicationResponse' }
+  /drivers/me/availability:
+    patch:
+      tags: [Drivers]
+      security: [{ bearerAuth: [] }]
+      summary: Toggle approved-driver discovery availability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvailabilityRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/AccountResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+  /wilayas:
+    get:
+      tags: [Wilayas]
+      security: []
+      summary: List active Algerian wilayas
+      parameters: [{ name: search, in: query, schema: { type: string } }]
+      responses:
+        '200': { $ref: '#/components/responses/WilayaListResponse' }
+  /wilayas/{code}:
+    get:
+      tags: [Wilayas]
+      security: []
+      summary: Get one wilaya by code
+      parameters: [{ name: code, in: path, required: true, schema: { type: string, pattern: '^\\d{1,2}$' } }]
+      responses:
+        '200': { $ref: '#/components/responses/WilayaResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+  /delivery-requests:
+    post:
+      tags: [Delivery requests]
+      security: [{ bearerAuth: [] }]
+      summary: Publish a delivery request
+      description: '`publicationMode: now` is public to matching online drivers for 30 minutes; scheduled requests are published immediately but retain preferred-date compatibility.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeliveryRequestInput' }
+      responses:
+        '201': { $ref: '#/components/responses/DeliveryRequestResponse' }
+        '422': { $ref: '#/components/responses/ErrorResponse' }
+  /delivery-requests/me:
+    get:
+      tags: [Delivery requests]
+      security: [{ bearerAuth: [] }]
+      summary: List the current user's requests
+      parameters:
+        - { $ref: '#/components/parameters/Status' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: fromDate, in: query, schema: { type: string, format: date-time } }
+        - { name: toDate, in: query, schema: { type: string, format: date-time } }
+        - { name: pickupWilayaCode, in: query, schema: { type: string } }
+        - { name: destinationWilayaCode, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+  /delivery-requests/{requestId}:
+    get:
+      tags: [Delivery requests]
+      security: [{ bearerAuth: [] }]
+      summary: Get a request visible to its owner, negotiator, or admin
+      parameters: [{ $ref: '#/components/parameters/RequestId' }]
+      responses:
+        '200': { $ref: '#/components/responses/DeliveryRequestResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+    patch:
+      tags: [Delivery requests]
+      security: [{ bearerAuth: [] }]
+      summary: Edit an unaccepted request
+      parameters: [{ $ref: '#/components/parameters/RequestId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeliveryRequestUpdate' }
+      responses:
+        '200': { $ref: '#/components/responses/DeliveryRequestResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+    delete:
+      tags: [Delivery requests]
+      security: [{ bearerAuth: [] }]
+      summary: Cancel an unaccepted request and close pending offers
+      parameters: [{ $ref: '#/components/parameters/RequestId' }]
+      responses:
+        '204': { description: Request cancelled }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /delivery-requests/{requestId}/offers:
+    post:
+      tags: [Offers]
+      security: [{ bearerAuth: [] }]
+      summary: Send an initial offer from an approved driver
+      parameters: [{ $ref: '#/components/parameters/RequestId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InitialOfferRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/OfferResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+    get:
+      tags: [Offers]
+      security: [{ bearerAuth: [] }]
+      summary: List the request's negotiation history
+      parameters:
+        - { $ref: '#/components/parameters/RequestId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+  /driver-trips:
+    post:
+      tags: [Driver trips]
+      security: [{ bearerAuth: [] }]
+      summary: Publish a trip using wilaya service areas
+      description: Exact pickup coordinates are not required for drivers. The API canonicalizes the selected wilayas and uses live driver location when available for ranking.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DriverTripInput' }
+      responses:
+        '201': { $ref: '#/components/responses/TripResponse' }
+        '403': { $ref: '#/components/responses/ErrorResponse' }
+  /driver-trips/me:
+    get:
+      tags: [Driver trips]
+      security: [{ bearerAuth: [] }]
+      summary: List the current driver's trips
+      parameters: [{ $ref: '#/components/parameters/Status' }]
+      responses:
+        '200': { $ref: '#/components/responses/TripListResponse' }
+  /driver-trips/{tripId}:
+    get:
+      tags: [Driver trips]
+      security: [{ bearerAuth: [] }]
+      summary: Get a trip
+      parameters: [{ $ref: '#/components/parameters/TripId' }]
+      responses:
+        '200': { $ref: '#/components/responses/TripResponse' }
+    patch:
+      tags: [Driver trips]
+      security: [{ bearerAuth: [] }]
+      summary: Update an active trip without an accepted delivery
+      parameters: [{ $ref: '#/components/parameters/TripId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DriverTripUpdate' }
+      responses:
+        '200': { $ref: '#/components/responses/TripResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+    delete:
+      tags: [Driver trips]
+      security: [{ bearerAuth: [] }]
+      summary: Cancel an active trip
+      parameters: [{ $ref: '#/components/parameters/TripId' }]
+      responses:
+        '204': { description: Trip cancelled }
+  /driver-trips/{tripId}/matches:
+    get:
+      tags: [Driver trips]
+      security: [{ bearerAuth: [] }]
+      summary: List compatible requests sorted by pickup distance
+      description: Requires an approved online driver. Immediate requests remain matchable for 30 minutes; scheduled requests use date windows. Open-destination trips match any destination.
+      parameters:
+        - { $ref: '#/components/parameters/TripId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /price-estimates:
+    post:
+      tags: [Price estimates]
+      security: [{ bearerAuth: [] }]
+      summary: Calculate a server-authoritative price range
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PriceEstimateRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/PriceEstimateResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /offers/me:
+    get:
+      tags: [Offers]
+      security: [{ bearerAuth: [] }]
+      summary: List negotiations for the current account
+      parameters:
+        - { $ref: '#/components/parameters/Status' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+  /offers/{offerId}:
+    get:
+      tags: [Offers]
+      security: [{ bearerAuth: [] }]
+      summary: Get an offer visible to its participants
+      parameters: [{ $ref: '#/components/parameters/OfferId' }]
+      responses:
+        '200': { $ref: '#/components/responses/OfferResponse' }
+    patch:
+      tags: [Offers]
+      security: [{ bearerAuth: [] }]
+      summary: Accept or decline the actionable offer
+      description: Accepted offers are final for both participants; further counteroffers return 409 OFFER_NOT_ACTIONABLE. Acceptance creates one delivery and emits offer.updated and delivery.created events.
+      parameters: [{ $ref: '#/components/parameters/OfferId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfferDecisionRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/OfferDecisionResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /offers/{offerId}/price-range:
+    get:
+      tags: [Offers]
+      security: [{ bearerAuth: [] }]
+      summary: Get the current slider bounds
+      parameters: [{ $ref: '#/components/parameters/OfferId' }]
+      responses:
+        '200': { $ref: '#/components/responses/PriceRangeResponse' }
+  /offers/{offerId}/counteroffers:
+    post:
+      tags: [Offers]
+      security: [{ bearerAuth: [] }]
+      summary: Counter the current actionable offer
+      parameters: [{ $ref: '#/components/parameters/OfferId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CounterOfferRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/OfferResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /push/vapid-public-key:
+    get:
+      tags: [Push]
+      security: []
+      summary: Get the VAPID public key
+      responses:
+        '200': { $ref: '#/components/responses/VapidResponse' }
+        '503': { $ref: '#/components/responses/ErrorResponse' }
+  /push/subscribe:
+    post:
+      tags: [Push]
+      security: [{ bearerAuth: [] }]
+      summary: Save a Web Push subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushSubscription' }
+      responses:
+        '201': { $ref: '#/components/responses/MessageResponse' }
+    delete:
+      tags: [Push]
+      security: [{ bearerAuth: [] }]
+      summary: Remove a Web Push subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PushSubscription' }
+      responses:
+        '204': { description: Subscription removed }
+  /routing/driving:
+    get:
+      tags: [Routing]
+      security: [{ bearerAuth: [] }]
+      summary: Get a road-following driving route
+      parameters:
+        - { name: fromLng, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: fromLat, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: toLng, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: toLat, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+      responses:
+        '200': { $ref: '#/components/responses/RouteResponse' }
+        '502': { $ref: '#/components/responses/ErrorResponse' }
+  /deliveries/me:
+    get:
+      tags: [Deliveries]
+      security: [{ bearerAuth: [] }]
+      summary: List deliveries for the current user or driver
+      parameters:
+        - { $ref: '#/components/parameters/Status' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+  /deliveries/{deliveryId}:
+    get:
+      tags: [Deliveries]
+      security: [{ bearerAuth: [] }]
+      summary: Get delivery state and latest tracking timestamp
+      parameters: [{ $ref: '#/components/parameters/DeliveryId' }]
+      responses:
+        '200': { $ref: '#/components/responses/DeliveryResponse' }
+    patch:
+      tags: [Deliveries]
+      security: [{ bearerAuth: [] }]
+      summary: Advance delivery status as the assigned driver
+      description: Allowed transitions are accepted→picked_up→in_transit→arrived→delivered; cancellation is allowed only before pickup. The driver client starts live location watch automatically at picked_up.
+      parameters: [{ $ref: '#/components/parameters/DeliveryId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeliveryStatusRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/DeliveryStatusResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /deliveries/{deliveryId}/location-updates:
+    post:
+      tags: [Deliveries]
+      security: [{ bearerAuth: [] }]
+      summary: Publish one GPS location update
+      description: Allowed only for the assigned driver while picked_up or in_transit. The customer receives delivery.location.updated; commission fields are never exposed to customers.
+      parameters: [{ $ref: '#/components/parameters/DeliveryId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LocationUpdateRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/PublishedLocationResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+    get:
+      tags: [Deliveries]
+      security: [{ bearerAuth: [] }]
+      summary: List tracking history
+      parameters:
+        - { $ref: '#/components/parameters/DeliveryId' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+  /deliveries/{deliveryId}/location-updates/latest:
+    get:
+      tags: [Deliveries]
+      security: [{ bearerAuth: [] }]
+      summary: Get latest GPS point and arrival eligibility
+      parameters: [{ $ref: '#/components/parameters/DeliveryId' }]
+      responses:
+        '200': { $ref: '#/components/responses/LatestLocationResponse' }
+        '404': { $ref: '#/components/responses/ErrorResponse' }
+  /deliveries/{deliveryId}/reviews:
+    post:
+      tags: [Deliveries]
+      security: [{ bearerAuth: [] }]
+      summary: Review the other participant after delivery
+      parameters: [{ $ref: '#/components/parameters/DeliveryId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/ReviewResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /admin/driver-applications:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: List applications for review
+      parameters:
+        - { $ref: '#/components/parameters/Status' }
+        - { name: search, in: query, schema: { type: string } }
+        - { name: submittedFrom, in: query, schema: { type: string, format: date-time } }
+        - { name: submittedTo, in: query, schema: { type: string, format: date-time } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+  /admin/driver-applications/{applicationId}:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Get an application and private documents for review
+      parameters: [{ $ref: '#/components/parameters/ApplicationId' }]
+      responses:
+        '200': { $ref: '#/components/responses/ApplicationResponse' }
+    patch:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Approve, reject, or request clearer documents
+      parameters: [{ $ref: '#/components/parameters/ApplicationId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationDecisionRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/ApplicationResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /admin/accounts:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: List accounts
+      parameters:
+        - { name: role, in: query, schema: { type: string, enum: [user, driver, admin] } }
+        - { $ref: '#/components/parameters/Status' }
+        - { name: search, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+  /admin/accounts/{accountId}:
+    patch:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: Activate, deactivate, or block an account
+      parameters: [{ $ref: '#/components/parameters/AccountId' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountStatusRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/AccountResponse' }
+        '409': { $ref: '#/components/responses/ErrorResponse' }
+  /admin/deliveries:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: List deliveries for operations monitoring
+      parameters:
+        - { $ref: '#/components/parameters/Status' }
+        - { name: driverId, in: query, schema: { type: string } }
+        - { name: senderId, in: query, schema: { type: string } }
+        - { name: pickupWilayaCode, in: query, schema: { type: string } }
+        - { name: destinationWilayaCode, in: query, schema: { type: string } }
+        - { name: fromDate, in: query, schema: { type: string, format: date-time } }
+        - { name: toDate, in: query, schema: { type: string, format: date-time } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      security: [{ bearerAuth: [] }]
+      summary: List immutable admin audit events
+      parameters:
+        - { name: actorId, in: query, schema: { type: string } }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: targetModel, in: query, schema: { type: string } }
+        - { name: targetId, in: query, schema: { type: string } }
+        - { name: fromDate, in: query, schema: { type: string, format: date-time } }
+        - { name: toDate, in: query, schema: { type: string, format: date-time } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaginatedResponse' }
+components:
+  examples:
+    RegisterIslamGacem:
+      summary: Synthetic customer registration fixture
+      value:
+        fullName: Islam Gacem
+        email: islam.gacem@gmail.com
+        phone: '+213555123456'
+        password: 'PresentationOnly123!'
+        accountType: user
+    RegisterHaithemBelharche:
+      summary: Synthetic driver registration fixture
+      value:
+        fullName: Haithem Belharche
+        email: haithem.belharche@gmail.com
+        phone: '+213661234567'
+        password: 'PresentationOnly123!'
+        accountType: driver
+    AdminDjelloul:
+      summary: Synthetic admin identity fixture
+      value:
+        fullName: Djelloul
+        email: djelloul@gmail.com
+        phone: '+213770345678'
+        role: admin
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: yasgo_refresh
+  parameters:
+    AccountId: { name: accountId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    ApplicationId: { name: applicationId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    DeliveryId: { name: deliveryId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    FileId: { name: fileId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    OfferId: { name: offerId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    RequestId: { name: requestId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    TripId: { name: tripId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    VehicleId: { name: vehicleId, in: path, required: true, schema: { $ref: '#/components/schemas/ObjectId' } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    Status: { name: status, in: query, schema: { type: string } }
+  responses:
+    ErrorResponse:
+      description: Error envelope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    AccountResponse:
+      description: Account envelope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AccountEnvelope' }
+    LoginResponse:
+      description: Access token and account
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/LoginEnvelope' }
+    RefreshResponse:
+      description: Rotated access token
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/RefreshEnvelope' }
+    ProfileResponse:
+      description: Public profile envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { profile: { $ref: '#/components/schemas/Profile' } } } } }
+    FileResponse:
+      description: Uploaded file metadata
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { file: { $ref: '#/components/schemas/FileAsset' } } } } }
+    VehicleResponse:
+      description: Vehicle envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { vehicle: { $ref: '#/components/schemas/Vehicle' } } } } }
+    VehicleListResponse:
+      description: Vehicle list
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { vehicles: { type: array, items: { $ref: '#/components/schemas/Vehicle' } } } } } }
+    ApplicationResponse:
+      description: Driver application envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { application: { $ref: '#/components/schemas/DriverApplication' } } } } }
+    DeliveryRequestResponse:
+      description: Delivery request envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { request: { $ref: '#/components/schemas/DeliveryRequest' } } } } }
+    TripResponse:
+      description: Driver trip envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { trip: { $ref: '#/components/schemas/DriverTrip' } } } } }
+    TripListResponse:
+      description: Driver trip list
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { trips: { type: array, items: { $ref: '#/components/schemas/DriverTrip' } } } } } }
+    OfferResponse:
+      description: Offer envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { offer: { $ref: '#/components/schemas/Offer' } } } } }
+    OfferDecisionResponse:
+      description: Accepted or declined offer, with delivery on acceptance
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { offer: { $ref: '#/components/schemas/Offer' }, delivery: { $ref: '#/components/schemas/Delivery' } } } } }
+    DeliveryResponse:
+      description: Delivery envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { delivery: { $ref: '#/components/schemas/Delivery' }, latestTrackingAt: { type: string, format: date-time, nullable: true } } } } }
+    DeliveryStatusResponse:
+      description: Delivery status event envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { delivery: { type: object, properties: { deliveryId: { type: string }, status: { $ref: '#/components/schemas/DeliveryStatus' } } } } } } }
+    PublishedLocationResponse:
+      description: Published tracking event and arrival eligibility
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean }
+              data:
+                type: object
+                properties:
+                  location: { $ref: '#/components/schemas/LocationEvent' }
+                  arrivalEligibility: { $ref: '#/components/schemas/ArrivalEligibility' }
+    LatestLocationResponse:
+      description: Latest point and arrival eligibility
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { location: { $ref: '#/components/schemas/GeoPoint' }, accuracyMeters: { type: number }, recordedAt: { type: string, format: date-time }, isStale: { type: boolean }, arrivalEligibility: { $ref: '#/components/schemas/ArrivalEligibility' } } } } }
+    ReviewResponse:
+      description: Review envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { review: { $ref: '#/components/schemas/Review' } } } } }
+    PriceEstimateResponse:
+      description: Price estimate envelope
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { estimate: { $ref: '#/components/schemas/PriceEstimate' } } } } }
+    PriceRangeResponse:
+      description: Customer-safe price slider bounds
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { priceRange: { $ref: '#/components/schemas/PriceRange' } } } } }
+    RouteResponse:
+      description: Road-following route from the routing provider
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { route: { $ref: '#/components/schemas/DrivingRoute' } } } } }
+    VapidResponse:
+      description: Push configuration
+      content:
+        application/json:
+          schema: { type: object, properties: { success: { type: boolean }, data: { type: object, properties: { vapidPublicKey: { type: string } } } } }
+    MessageResponse:
+      description: Generic success message
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/SuccessResponse' }
+    WilayaListResponse:
+      description: Active wilaya catalogue
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/WilayahListResponse' }
+    WilayaResponse:
+      description: Wilaya envelope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/WilayaResponse' }
+    PaginatedResponse:
+      description: Paginated resource envelope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/PaginatedEnvelope' }
+  schemas:
+    ObjectId: { type: string, pattern: '^[a-fA-F0-9]{24}$', example: 66a100000000000000000001 }
+    GeoPoint:
+      type: object
+      required: [type, coordinates]
+      properties:
+        type: { type: string, enum: [Point] }
+        coordinates: { type: array, minItems: 2, maxItems: 2, items: { type: number }, example: [3.0588, 36.7538] }
+    Stop:
+      type: object
+      required: [wilayaCode, address, location]
+      properties:
+        wilayaCode: { type: string, minLength: 1, maxLength: 2 }
+        address: { type: string, minLength: 2, maxLength: 300, description: 'Landmark or street shown as “wilaya, landmark”.' }
+        location: { $ref: '#/components/schemas/GeoPoint' }
+    TripArea:
+      type: object
+      required: [wilayaCode]
+      properties:
+        wilayaCode: { type: string, minLength: 1, maxLength: 2 }
+        address: { type: string, description: Accepted for backwards compatibility and canonicalized away. }
+        location: { $ref: '#/components/schemas/GeoPoint' }
+    Dimensions:
+      type: object
+      required: [lengthCm, widthCm, heightCm]
+      properties:
+        lengthCm: { type: number, minimum: 0, exclusiveMinimum: true }
+        widthCm: { type: number, minimum: 0, exclusiveMinimum: true }
+        heightCm: { type: number, minimum: 0, exclusiveMinimum: true }
+    RegisterRequest:
+      type: object
+      required: [fullName, email, phone, password, accountType]
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 100 }
+        email: { type: string, format: email }
+        phone: { type: string, pattern: '^\\+213[5-7]\\d{8}$' }
+        password: { type: string, minLength: 8, maxLength: 72, format: password }
+        accountType: { type: string, enum: [user, driver] }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    UpdateAccountRequest:
+      type: object
+      minProperties: 1
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 100 }
+        phone: { type: string, pattern: '^\\+213[5-7]\\d{8}$' }
+        avatarFileId: { type: string, pattern: '^[a-fA-F0-9]{24}$', nullable: true }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, format: password }
+        newPassword: { type: string, minLength: 8, maxLength: 72, format: password }
+    ResetPasswordRequest:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token: { type: string, minLength: 32, maxLength: 256 }
+        newPassword: { type: string, minLength: 8, maxLength: 72, format: password }
+    VehicleInput:
+      type: object
+      required: [make, model, year, registrationNumber, capacityKg, carteGriseNumber, vehicleRegistrationFileId]
+      properties:
+        make: { type: string }
+        model: { type: string }
+        year: { type: integer, minimum: 1980 }
+        registrationNumber: { type: string, minLength: 3 }
+        capacityKg: { type: number, minimum: 0, exclusiveMinimum: true }
+        capacityVolumeM3: { type: number, minimum: 0, exclusiveMinimum: true }
+        hasRefrigeration: { type: boolean, default: false }
+        carteGriseNumber: { type: string, minLength: 2 }
+        vehicleRegistrationFileId: { $ref: '#/components/schemas/ObjectId' }
+    VehicleUpdate:
+      type: object
+      minProperties: 1
+      description: Partial vehicle update; at least one property is required.
+      properties:
+        make: { type: string }
+        model: { type: string }
+        year: { type: integer, minimum: 1980 }
+        registrationNumber: { type: string, minLength: 3 }
+        capacityKg: { type: number, minimum: 0, exclusiveMinimum: true }
+        capacityVolumeM3: { type: number, minimum: 0, exclusiveMinimum: true }
+        hasRefrigeration: { type: boolean }
+        carteGriseNumber: { type: string, minLength: 2 }
+        vehicleRegistrationFileId: { $ref: '#/components/schemas/ObjectId' }
+    Vehicle:
+      allOf:
+        - $ref: '#/components/schemas/VehicleInput'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/ObjectId' }
+            isActive: { type: boolean }
+    DriverApplicationInput:
+      type: object
+      required: [vehicleId, licenceNumber, licenceIssuedAt, driverLicenseFileId, casierJudiciaireNumber, criminalRecordFileId]
+      properties:
+        vehicleId: { $ref: '#/components/schemas/ObjectId' }
+        licenceNumber: { type: string }
+        licenceIssuedAt: { type: string, format: date-time }
+        driverLicenseFileId: { $ref: '#/components/schemas/ObjectId' }
+        casierJudiciaireNumber: { type: string }
+        criminalRecordFileId: { $ref: '#/components/schemas/ObjectId' }
+    DriverApplication:
+      allOf:
+        - $ref: '#/components/schemas/DriverApplicationInput'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/ObjectId' }
+            status: { type: string, enum: [pending, approved, changes_requested, rejected] }
+            decisionNote: { type: string, nullable: true }
+            requestedDocuments: { type: array, items: { type: string, enum: [driver_license, criminal_record, vehicle_registration] } }
+            reviewedAt: { type: string, format: date-time, nullable: true }
+    ApplicationDecisionRequest:
+      type: object
+      required: [status, decisionNote]
+      properties:
+        status: { type: string, enum: [approved, changes_requested, rejected] }
+        decisionNote: { type: string, minLength: 2, maxLength: 1000 }
+        requestedDocuments: { type: array, maxItems: 3, items: { type: string, enum: [driver_license, criminal_record, vehicle_registration] } }
+    AvailabilityRequest:
+      type: object
+      required: [isOnline]
+      properties:
+        isOnline: { type: boolean }
+        location: { $ref: '#/components/schemas/GeoPoint' }
+    DeliveryRequestInput:
+      type: object
+      required: [pickup, destination, productDescription, category, weightKg, dimensions, preferredDate]
+      properties:
+        pickup: { $ref: '#/components/schemas/Stop' }
+        destination: { $ref: '#/components/schemas/Stop' }
+        productDescription: { type: string, minLength: 3, maxLength: 1000 }
+        category: { type: string, minLength: 2, maxLength: 80 }
+        weightKg: { type: number, minimum: 0, exclusiveMinimum: true }
+        dimensions: { $ref: '#/components/schemas/Dimensions' }
+        requiresRefrigeration: { type: boolean, default: false }
+        imageFileId: { $ref: '#/components/schemas/ObjectId' }
+        publicationMode: { type: string, enum: [now, scheduled], default: scheduled }
+        preferredDate: { type: string, format: date-time, description: Must be current minute or future. }
+    DeliveryRequestUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        pickup: { $ref: '#/components/schemas/Stop' }
+        destination: { $ref: '#/components/schemas/Stop' }
+        productDescription: { type: string }
+        category: { type: string }
+        weightKg: { type: number, minimum: 0, exclusiveMinimum: true }
+        dimensions: { $ref: '#/components/schemas/Dimensions' }
+        requiresRefrigeration: { type: boolean }
+        imageFileId: { type: string, pattern: '^[a-fA-F0-9]{24}$', nullable: true }
+        preferredDate: { type: string, format: date-time }
+    DeliveryRequest:
+      allOf:
+        - $ref: '#/components/schemas/DeliveryRequestInput'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/ObjectId' }
+            status: { type: string, enum: [pending, negotiating, accepted, cancelled] }
+            publishedAt: { type: string, format: date-time }
+            matchingExpiresAt: { type: string, format: date-time, nullable: true }
+            matchingStatus: { type: string, enum: [open, no_drivers], nullable: true }
+    DriverTripInput:
+      type: object
+      required: [vehicleId, departure, departureAt, shift]
+      properties:
+        vehicleId: { $ref: '#/components/schemas/ObjectId' }
+        departure: { $ref: '#/components/schemas/TripArea' }
+        arrival: { $ref: '#/components/schemas/TripArea' }
+        departureAt: { type: string, format: date-time, description: Must be current minute or future. }
+        shift: { type: string, enum: [day, night] }
+    DriverTripUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        departure: { $ref: '#/components/schemas/TripArea' }
+        arrival:
+          type: object
+          nullable: true
+          allOf: [{ $ref: '#/components/schemas/TripArea' }]
+        departureAt: { type: string, format: date-time }
+        shift: { type: string, enum: [day, night] }
+    DriverTrip:
+      allOf:
+        - $ref: '#/components/schemas/DriverTripInput'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/ObjectId' }
+            status: { type: string, enum: [active, closed, cancelled] }
+    PriceEstimateRequest:
+      type: object
+      required: [requestId, tripId]
+      properties:
+        requestId: { $ref: '#/components/schemas/ObjectId' }
+        tripId: { $ref: '#/components/schemas/ObjectId' }
+    PriceRange:
+      type: object
+      required: [currency, minimum, maximum]
+      properties:
+        currency: { type: string, example: DA }
+        minimum: { type: integer, minimum: 1 }
+        maximum: { type: integer, minimum: 1 }
+    PriceEstimate:
+      allOf:
+        - $ref: '#/components/schemas/PriceRange'
+        - type: object
+          properties:
+            factors: { type: object, additionalProperties: true }
+    InitialOfferRequest:
+      type: object
+      required: [tripId, amountDA]
+      properties:
+        tripId: { $ref: '#/components/schemas/ObjectId' }
+        amountDA: { type: integer, minimum: 1 }
+    CounterOfferRequest:
+      type: object
+      required: [amountDA]
+      properties: { amountDA: { type: integer, minimum: 1 } }
+    OfferDecisionRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [accepted, declined] }
+        closedReason: { type: string, enum: [participant_declined] }
+    Offer:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        requestId: { $ref: '#/components/schemas/ObjectId' }
+        tripId: { $ref: '#/components/schemas/ObjectId' }
+        driverId: { $ref: '#/components/schemas/ObjectId' }
+        senderId: { $ref: '#/components/schemas/ObjectId', description: Public profile ID for the customer in this negotiation. }
+        createdById: { $ref: '#/components/schemas/ObjectId' }
+        respondsToId: { $ref: '#/components/schemas/ObjectId' }
+        amountDA: { type: integer }
+        driverTakeDA: { type: integer, description: Driver/admin only; 80% snapshot. }
+        yasgoTakeDA: { type: integer, description: Driver/admin only; 20% snapshot. }
+        status: { type: string, enum: [pending, accepted, declined, superseded, expired] }
+        closedReason: { type: string, nullable: true }
+        expiresAt: { type: string, format: date-time }
+        closedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    DeliveryStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/DeliveryStatus' }
+    DeliveryStatus: { type: string, enum: [accepted, picked_up, in_transit, arrived, delivered, cancelled] }
+    Delivery:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        requestId: { $ref: '#/components/schemas/ObjectId' }
+        driverId: { $ref: '#/components/schemas/ObjectId' }
+        tripId: { $ref: '#/components/schemas/ObjectId' }
+        acceptedOfferId: { $ref: '#/components/schemas/ObjectId' }
+        status: { $ref: '#/components/schemas/DeliveryStatus' }
+        arrivalRadiusM: { type: number, example: 500 }
+        pickedUpAt: { type: string, format: date-time, nullable: true }
+        arrivedAt: { type: string, format: date-time, nullable: true }
+        deliveredAt: { type: string, format: date-time, nullable: true }
+    LocationUpdateRequest:
+      type: object
+      required: [location, accuracyMeters, recordedAt]
+      properties:
+        location: { $ref: '#/components/schemas/GeoPoint' }
+        accuracyMeters: { type: number, minimum: 0, maximum: 1000 }
+        recordedAt: { type: string, format: date-time, description: Cannot be more than one minute in the future. }
+    LocationEvent:
+      allOf:
+        - $ref: '#/components/schemas/LocationUpdateRequest'
+        - type: object
+          properties:
+            deliveryId: { $ref: '#/components/schemas/ObjectId' }
+    DrivingRoute:
+      type: object
+      required: [coordinates, distanceMeters, durationSeconds, provider]
+      properties:
+        coordinates:
+          type: array
+          minItems: 2
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items: { type: number }
+        distanceMeters: { type: integer, minimum: 0 }
+        durationSeconds: { type: integer, minimum: 0 }
+        provider: { type: string, enum: [osrm] }
+    ArrivalEligibility:
+      type: object
+      properties:
+        canMarkArrived: { type: boolean }
+        distanceMeters: { type: number, nullable: true }
+        radiusMeters: { type: number }
+        reason: { type: string, nullable: true }
+    ReviewRequest:
+      type: object
+      required: [rating]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 1000 }
+    Review:
+      allOf:
+        - $ref: '#/components/schemas/ReviewRequest'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/ObjectId' }
+            deliveryId: { $ref: '#/components/schemas/ObjectId' }
+            reviewerId: { $ref: '#/components/schemas/ObjectId' }
+            reviewedAccountId: { $ref: '#/components/schemas/ObjectId' }
+            createdAt: { type: string, format: date-time }
+    PushSubscription:
+      type: object
+      required: [endpoint, keys]
+      properties:
+        endpoint: { type: string, format: uri }
+        keys:
+          type: object
+          required: [p256dh, auth]
+          properties:
+            p256dh: { type: string }
+            auth: { type: string }
+    FileAsset:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        purpose: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+        visibility: { type: string, enum: [public, private] }
+        url: { type: string, format: uri-reference }
+        createdAt: { type: string, format: date-time }
+    Account:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        role: { type: string, enum: [user, driver, admin] }
+        status: { type: string, enum: [active, inactive, blocked] }
+        avatarUrl: { type: string, nullable: true }
+        driverApprovalStatus: { type: string, enum: [not_submitted, pending, approved, changes_requested, rejected], nullable: true }
+        isOnline: { type: boolean, nullable: true }
+        averageRating: { type: number, minimum: 0, maximum: 5 }
+        completedDeliveries: { type: integer, minimum: 0 }
+    Profile:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        fullName: { type: string }
+        avatarUrl: { type: string, nullable: true }
+        role: { type: string, enum: [user, driver, admin] }
+        averageRating: { type: number }
+        completedDeliveries: { type: integer }
+        isVerifiedDriver: { type: boolean }
+        vehicleSummary: { type: object, nullable: true, additionalProperties: true }
+    Wilaya:
+      type: object
+      properties:
+        code: { type: string }
+        nameAr: { type: string }
+        nameFr: { type: string }
+        center: { $ref: '#/components/schemas/GeoPoint' }
+    AccountStatusRequest:
+      type: object
+      required: [status, reason]
+      properties:
+        status: { type: string, enum: [active, inactive, blocked] }
+        reason: { type: string, minLength: 2, maxLength: 500 }
+    SuccessResponse:
+      type: object
+      properties: { success: { type: boolean, example: true }, data: { type: object, additionalProperties: true } }
+    ErrorEnvelope:
+      type: object
+      required: [success, error]
+      properties:
+        success: { type: boolean, example: false }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details:
+              nullable: true
+              oneOf:
+                - type: array
+                  items: { $ref: '#/components/schemas/FieldError' }
+                - type: object
+                  additionalProperties: true
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+    AccountEnvelope:
+      type: object
+      properties: { success: { type: boolean }, data: { type: object, properties: { account: { $ref: '#/components/schemas/Account' } } } }
+    LoginEnvelope:
+      type: object
+      properties: { success: { type: boolean }, data: { type: object, properties: { accessToken: { type: string }, account: { $ref: '#/components/schemas/Account' } } } }
+    RefreshEnvelope:
+      type: object
+      properties: { success: { type: boolean }, data: { type: object, properties: { accessToken: { type: string } } } }
+    PaginatedEnvelope:
+      type: object
+      properties:
+        success: { type: boolean }
+        data:
+          type: object
+          properties:
+            items: { type: array, items: { type: object, additionalProperties: true } }
+            pagination:
+              type: object
+              properties:
+                page: { type: integer }
+                limit: { type: integer }
+                total: { type: integer }
+                pages: { type: integer }
+    WilayahListResponse:
+      type: object
+      properties: { success: { type: boolean }, data: { type: array, items: { $ref: '#/components/schemas/Wilaya' } } }
+    WilayaResponse:
+      type: object
+      properties: { success: { type: boolean }, data: { type: object, properties: { wilaya: { $ref: '#/components/schemas/Wilaya' } } } }
