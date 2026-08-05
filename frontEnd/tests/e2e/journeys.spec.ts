@@ -64,6 +64,27 @@ const offer = {
   expiresAt: "2026-08-06T09:00:00.000Z",
   createdAt: "2026-08-05T09:00:00.000Z",
 };
+const supersededOffer = {
+  ...offer,
+  status: "superseded",
+  closedReason: "countered",
+};
+const counterOffer = {
+  ...offer,
+  id: "offer000002",
+  createdById: "user000001",
+  amountDA: 1600,
+  driverTakeDA: 1280,
+  yasgoTakeDA: 320,
+  respondsToId: offer.id,
+};
+const secondDriverOffer = {
+  ...offer,
+  id: "offer000003",
+  driverId: "driver000002",
+  createdById: "driver000002",
+  amountDA: 1750,
+};
 const driverApplication = {
   id: "application000001",
   driverId: "driver000001",
@@ -630,6 +651,44 @@ test("driver can open the customer's public profile from an offer", async ({
   await expect(profile.getByRole("heading", { name: "Amina Sender" })).toBeVisible();
   await expect(profile.getByText("4.8")).toBeVisible();
   await expect(profile.getByText("Completed")).toBeVisible();
+});
+
+test("multiple driver negotiations use tabs and cross out superseded prices", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture, {
+    offers: [supersededOffer, counterOffer, secondDriverOffer],
+  });
+  await page.goto("/app/offers");
+  const tabs = page.getByRole("tablist", { name: "Negotiation threads" });
+  await expect(tabs.getByRole("tab")).toHaveCount(2);
+  await expect(page.locator(".offer-price__old")).toHaveText(/1.*500/);
+  await tabs.getByRole("tab", { name: /Driver 2/ }).click();
+  await expect(tabs.getByRole("tab", { name: /Driver 2/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByText(/1.*750/)).toBeVisible();
+});
+
+test("contextual negotiation keeps each driver's counter chain in its own tab", async ({
+  page,
+}) => {
+  const capture = { posts: [] as Array<{ path: string; body: any }> };
+  await mockApi(page, "user", capture, {
+    offers: [supersededOffer, counterOffer, secondDriverOffer],
+  });
+  await page.goto("/app/requests");
+  await page.getByRole("button", { name: /Negotiate/ }).click();
+  const dialog = page.getByRole("dialog", { name: /Offers:/ });
+  const tabs = dialog.getByRole("tablist", { name: "Negotiation threads" });
+  await expect(tabs.getByRole("tab")).toHaveCount(2);
+  await expect(dialog.locator(".negotiation-message__amount-old")).toHaveText(
+    /1.*500/,
+  );
+  await tabs.getByRole("tab", { name: /Driver 2/ }).click();
+  await expect(dialog.getByText(/1.*750/)).toBeVisible();
 });
 
 test("accepted offer is final for the customer across both offer surfaces", async ({

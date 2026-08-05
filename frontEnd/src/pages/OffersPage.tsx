@@ -1,5 +1,5 @@
 import { ArrowDownUp, Check, Clock3, MessageCircleMore, X } from "lucide-react";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   Button,
   Card,
@@ -16,6 +16,7 @@ import { listFrom, money, shortDate } from "../lib/format";
 import { useAuth } from "../state/AuthContext";
 import type { Offer, PriceEstimate } from "../types";
 import { OfferCounterparty } from "../components/OfferCounterparty";
+import { OfferTabs } from "../components/OfferTabs";
 import PriceSelector, { initialPrice } from "../components/PriceSelector";
 import { PublicProfileModal } from "../components/PublicProfileModal";
 
@@ -24,6 +25,36 @@ export default function OffersPage() {
   const { toast } = useToast();
   const offers = useApiData<unknown>("/offers/me?limit=100", { items: [] });
   const items = listFrom<Offer>(offers.data);
+  const [selectedThreadKey, setSelectedThreadKey] = useState<string>();
+  const threadGroups = useMemo(() => {
+    const grouped = new Map<string, Offer[]>();
+    items.forEach((offer) => {
+      const key = `${offer.requestId}:${offer.driverId}:${offer.tripId}`;
+      grouped.set(key, [...(grouped.get(key) || []), offer]);
+    });
+    return [...grouped.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, group], index) => ({
+        key,
+        group,
+        label:
+          account?.role === "driver"
+            ? `Request ${index + 1}`
+            : `Driver ${index + 1}`,
+      }));
+  }, [account?.role, items]);
+  const activeThreadKey =
+    selectedThreadKey && threadGroups.some((thread) => thread.key === selectedThreadKey)
+      ? selectedThreadKey
+      : threadGroups[0]?.key;
+  const visibleItems =
+    threadGroups.find((thread) => thread.key === activeThreadKey)?.group || items;
+  const threadTabs = threadGroups.map((thread) => ({
+    key: thread.key,
+    label: thread.label,
+    count: thread.group.length,
+    pending: thread.group.filter((item) => item.status === "pending").length,
+  }));
   const reloadOffers = offers.reload;
   const [counter, setCounter] = useState<Offer | null>(null);
   const [counterEstimate, setCounterEstimate] =
@@ -130,11 +161,19 @@ export default function OffersPage() {
           <p>Track offers, counters and decisions.</p>
         </div>
       </div>
+      <OfferTabs
+        tabs={threadTabs}
+        activeKey={activeThreadKey}
+        onChange={(key) => {
+          setSelectedThreadKey(key);
+          closeCounter();
+        }}
+      />
       {offers.loading ? (
         <Skeleton rows={4} />
-      ) : items.length ? (
+      ) : visibleItems.length ? (
         <div className="offer-list">
-          {items.map((offer) => (
+          {visibleItems.map((offer) => (
             <Card key={offer.id} className="offer-card">
               <div className="offer-card__head">
                 <div>
@@ -161,7 +200,11 @@ export default function OffersPage() {
               />
               <div className="offer-price">
                 <small>Total offer</small>
-                <strong>{money(offer.amountDA)}</strong>
+                {offer.status === "superseded" ? (
+                  <del className="offer-price__old">{money(offer.amountDA)}</del>
+                ) : (
+                  <strong>{money(offer.amountDA)}</strong>
+                )}
                 {account?.role === "driver" && (
                   <span>
                     You earn {money(offer.driverTakeDA)} · YasGo{" "}

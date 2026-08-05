@@ -21,6 +21,7 @@ import { listFrom, money, shortDate } from "../lib/format";
 import { useAuth } from "../state/AuthContext";
 import type { DeliveryRequest, Offer, PriceEstimate } from "../types";
 import { OfferCounterparty } from "./OfferCounterparty";
+import { OfferTabs } from "./OfferTabs";
 import PriceSelector, { initialPrice } from "./PriceSelector";
 import { PublicProfileModal } from "./PublicProfileModal";
 import { Button, EmptyState, Skeleton, Status, useToast } from "./ui";
@@ -38,6 +39,10 @@ type NegotiationValue = {
   pendingCount: number;
 };
 const Context = createContext<NegotiationValue | null>(null);
+
+const threadKey = (
+  offer: Pick<Offer, "requestId" | "driverId" | "tripId">,
+) => `${offer.requestId}:${offer.driverId}:${offer.tripId}`;
 
 export function useNegotiation() {
   const value = useContext(Context);
@@ -62,7 +67,8 @@ export function NegotiationProvider({
   const [estimate, setEstimate] = useState<PriceEstimate | null>(null),
     [amount, setAmount] = useState(0),
     [countering, setCountering] = useState<Offer | null>(null);
-  const [profileId, setProfileId] = useState<string | null>(null);
+  const [profileId, setProfileId] = useState<string | null>(null),
+    [selectedThreadKey, setSelectedThreadKey] = useState<string>();
   const sheetRef = useRef<HTMLElement>(null);
   const reduceMotion = useReducedMotion();
   const refresh = useCallback(async () => {
@@ -182,6 +188,11 @@ export function NegotiationProvider({
       setTarget(next);
       setCountering(null);
       setProfileId(null);
+      setSelectedThreadKey(
+        next.requestId && next.tripId
+          ? `${next.requestId}:${next.tripId}`
+          : undefined,
+      );
       setError("");
       setOpen(true);
       refresh();
@@ -197,10 +208,46 @@ export function NegotiationProvider({
         : offers,
     [offers, target.requestId],
   );
+  const threadGroups = useMemo(() => {
+    const grouped = new Map<string, Offer[]>();
+    visible.forEach((offer) => {
+      const key = threadKey(offer);
+      grouped.set(key, [...(grouped.get(key) || []), offer]);
+    });
+    return [...grouped.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, items], index) => ({
+        key,
+        tripId: items[0].tripId,
+        items,
+        label:
+          account?.role === "driver"
+            ? `Request ${index + 1}`
+            : `Driver ${index + 1}`,
+      }));
+  }, [account?.role, visible]);
+  const activeThreadKey = useMemo(() => {
+    if (!threadGroups.length) return selectedThreadKey;
+    if (selectedThreadKey && threadGroups.some((group) => group.key === selectedThreadKey))
+      return selectedThreadKey;
+    if (target.tripId) {
+      const matching = threadGroups.find((group) => group.tripId === target.tripId);
+      if (matching) return matching.key;
+    }
+    return threadGroups[0].key;
+  }, [selectedThreadKey, target.tripId, threadGroups]);
+  const activeThread = threadGroups.find((group) => group.key === activeThreadKey);
+  const threadOffers = activeThread?.items || visible;
+  const threadTabs = threadGroups.map((group) => ({
+    key: group.key,
+    label: group.label,
+    count: group.items.length,
+    pending: group.items.filter((item) => item.status === "pending").length,
+  }));
   const pendingCount = offers.filter(
     (item) => item.status === "pending",
   ).length;
-  const accepted = visible.some((item) => item.status === "accepted");
+  const accepted = threadOffers.some((item) => item.status === "accepted");
   useEffect(() => {
     if (
       countering &&
@@ -283,7 +330,7 @@ export function NegotiationProvider({
     target.requestId &&
     target.tripId &&
     !accepted &&
-    !visible.some((item) => item.status === "pending");
+    !threadOffers.some((item) => item.status === "pending");
   const title =
     target.title ||
     (target.requestId
@@ -332,6 +379,14 @@ export function NegotiationProvider({
               </header>
               <div className="negotiation-body">
                 {error && <div className="form-error">{error}</div>}
+                <OfferTabs
+                  tabs={threadTabs}
+                  activeKey={activeThreadKey}
+                  onChange={(key) => {
+                    setSelectedThreadKey(key);
+                    setCountering(null);
+                  }}
+                />
                 {canInitial && (
                   <section className="negotiation-compose">
                     <div>
@@ -396,9 +451,9 @@ export function NegotiationProvider({
                 )}
                 {loading && !offers.length ? (
                   <Skeleton rows={4} />
-                ) : visible.length ? (
+                ) : threadOffers.length ? (
                   <div className="negotiation-thread">
-                    {visible.map((offer) => {
+                    {threadOffers.map((offer) => {
                       const mine = offer.createdById === account?.id;
                       const actionable = offer.status === "pending" && !mine;
                       const counterpartyId =
@@ -419,7 +474,13 @@ export function NegotiationProvider({
                             accountId={counterpartyId}
                             onOpen={setProfileId}
                           />
-                          <strong>{money(offer.amountDA)}</strong>
+                          {offer.status === "superseded" ? (
+                            <del className="negotiation-message__amount-old">
+                              {money(offer.amountDA)}
+                            </del>
+                          ) : (
+                            <strong>{money(offer.amountDA)}</strong>
+                          )}
                           {account?.role === "driver" && (
                             <small>
                               You receive {money(offer.driverTakeDA)} · YasGo{" "}

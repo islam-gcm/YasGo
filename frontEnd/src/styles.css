@@ -594,6 +594,63 @@ input:disabled {
   color: var(--muted);
   font-size: 12px;
 }
+.offer-tabs {
+  display: flex;
+  gap: 8px;
+  max-width: 950px;
+  margin: 0 0 16px;
+  overflow-x: auto;
+  padding: 2px 2px 5px;
+  scrollbar-width: thin;
+}
+.offer-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.offer-tabs button:hover,
+.offer-tabs button.is-active {
+  border-color: rgba(91, 24, 216, 0.28);
+  color: var(--purple);
+  background: var(--lavender);
+}
+.offer-tabs button b {
+  display: grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--purple);
+  background: rgba(91, 24, 216, 0.1);
+  font-size: 10px;
+}
+.offer-price__old {
+  display: block;
+  color: var(--muted);
+  font: 800 32px "Manrope";
+  text-decoration-thickness: 2px;
+  text-decoration-color: #a33c63;
+}
+.negotiation-message__amount-old {
+  display: block;
+  margin: 0;
+  color: inherit;
+  font-size: 1.75rem;
+  font-weight: 800;
+  opacity: 0.68;
+  text-decoration-thickness: 2px;
+  text-decoration-color: #ff94bd;
+}
 .offer-counterparty {
   display: inline-flex;
   align-items: center;
