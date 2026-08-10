@@ -711,11 +711,11 @@ export default function ProfilePage() {
               2 <small>Confirm</small>
             </span>
           </div>
-          {applicationStep === "details" ? (
-            account?.driverApprovalStatus !== "not_submitted" &&
-            application.loading ? (
-              <div className="setup-loading">Loading your application…</div>
-            ) : (
+          {account?.driverApprovalStatus !== "not_submitted" &&
+          application.loading ? (
+            <div className="setup-loading">Loading your application…</div>
+          ) : (
+            <div hidden={applicationStep === "review"}>
               <form
                 key={application.data.application?.id || "new-application"}
                 className="simple-form"
@@ -852,9 +852,9 @@ export default function ProfilePage() {
                   Review application
                 </Button>
               </form>
-            )
-          ) : (
-            applicationDraft && (
+            </div>
+          )}
+          {applicationStep === "review" && applicationDraft && (
               <section className="application-summary">
                 <div className="summary-intro">
                   <ClipboardCheck />
@@ -923,7 +923,6 @@ export default function ProfilePage() {
                   </Button>
                 </div>
               </section>
-            )
           )}
         </div>
       </Modal>

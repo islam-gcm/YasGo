@@ -957,11 +957,24 @@ test("incomplete driver setup opens directly and confirms details before submit"
   await expect(
     dialog.getByRole("heading", { name: "Check before submitting" }),
   ).toBeVisible();
-  await expect(dialog.getByText("Renault Master · 00116-123-16")).toBeVisible();
-  await expect(dialog.getByText("driver-licence.pdf")).toBeVisible();
-  await expect(dialog.getByText("criminal-record.pdf")).toBeVisible();
+  await expect(dialog.locator(".application-summary dd").filter({ hasText: "Renault Master" })).toBeVisible();
+  await expect(dialog.locator(".application-summary dd").filter({ hasText: "driver-licence.pdf" })).toBeVisible();
+  await expect(dialog.locator(".application-summary dd").filter({ hasText: "criminal-record.pdf" })).toBeVisible();
   await expect(
     dialog.getByRole("button", { name: "Confirm & submit" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Edit details" }).click();
+  await expect(dialog.getByLabel("Licence number")).toHaveValue("DL-2026-44");
+  await expect(dialog.getByLabel("Issued on")).toHaveValue("2020-04-15");
+  await expect(dialog.getByLabel("Casier judiciaire number")).toHaveValue(
+    "CJ-2026-11",
+  );
+  await expect(dialog.getByText("Ready to upload")).toHaveCount(2);
+  await expect(dialog.locator(".file-upload strong").filter({ hasText: "driver-licence.pdf" })).toBeVisible();
+  await expect(dialog.locator(".file-upload strong").filter({ hasText: "criminal-record.pdf" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Review application" }).click();
+  await expect(
+    dialog.getByRole("heading", { name: "Check before submitting" }),
   ).toBeVisible();
   await expectAccessible(page);
 });
